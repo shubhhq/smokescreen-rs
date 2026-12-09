@@ -96,6 +96,34 @@ class Bounds(unittest.TestCase):
                 finally:
                     run.reap(origin, stop=True)
 
+    def test_body_pacing_is_applied_to_download_and_upload_consumers(self):
+        metadata = json.loads(run.info(["cargo", "metadata", "--no-deps", "--format-version=1"]))
+        binary = Path(metadata["target_directory"]) / "release/examples/perf_io"
+        for direction in ("download", "upload"):
+            with self.subTest(direction=direction), tempfile.TemporaryDirectory() as directory:
+                response = 1048576 if direction == "download" else 1
+                upload = 1048576 if direction == "upload" else 0
+                origin_env = run.clean_env()
+                driver_env = run.clean_env()
+                if direction == "download":
+                    driver_env["PERF_DRIVER_READ_DELAY_MS"] = "2"
+                else:
+                    origin_env["PERF_ORIGIN_READ_DELAY_MS"] = "2"
+                path = Path(directory) / "origin.log"
+                with path.open("w") as output:
+                    origin = subprocess.Popen([str(binary), "origin", "http", str(response), "close"], stdout=output, stderr=output, env=origin_env)
+                    try:
+                        target = run.ready(origin, path)
+                        port = target.rsplit(":", 1)[1]
+                        result = subprocess.run([str(binary), "drive", target, port, "http", "direct", "fresh", str(response), str(upload), "1", "1", "0", "200"], env=driver_env, capture_output=True, text=True, timeout=4)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        sample = json.loads(result.stdout)
+                        self.assertEqual(sample["successes"], 1)
+                        self.assertEqual(sample["errors"], 0)
+                        self.assertGreater(sample["p50_us"], 50000)
+                    finally:
+                        run.reap(origin, stop=True)
+
 
 
 if __name__ == "__main__":

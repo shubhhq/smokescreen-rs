@@ -7,7 +7,7 @@ on:
         default: counted
         required: true
         type: choice
-        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl]
+        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer]
       requests:
         description: Measured operations per trial
         default: '5000'
@@ -69,6 +69,9 @@ jobs:
           elif [[ "$PERF_PROFILE" == "mtls-crl" ]]
           then
             perf_args+=(--matrix tools/perf/mtls-crl.json)
+          elif [[ "$PERF_PROFILE" == "slow-peer" ]]
+          then
+            perf_args+=(--matrix tools/perf/slow-peer.json)
           else
             perf_args+=(--requests "$PERF_REQUESTS")
           fi

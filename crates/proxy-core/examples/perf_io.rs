@@ -10,7 +10,7 @@ use std::{
 };
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
-    net::{TcpListener, TcpStream},
+    net::{TcpListener, TcpSocket, TcpStream},
     sync::{Barrier, Semaphore, mpsc},
     task::JoinSet,
     time::timeout,
@@ -96,9 +96,18 @@ async fn head<S: AsyncRead + Unpin>(
     }
     Ok((status, length, close))
 }
+fn pacing_delay(name: &str) -> Result<Duration, ErrorBox> {
+    let millis: u64 = std::env::var(name).unwrap_or_else(|_| "0".into()).parse()?;
+    if millis > 20 {
+        return Err("body read pacing must be <=20 ms".into());
+    }
+    Ok(Duration::from_millis(millis))
+}
+
 async fn checked_body<S: AsyncRead + Unpin>(
     stream: &mut BufReader<S>,
     length: usize,
+    delay: Duration,
 ) -> Result<(), ErrorBox> {
     let mut buffer = [0u8; 32768];
     let mut left = length;
@@ -109,6 +118,9 @@ async fn checked_body<S: AsyncRead + Unpin>(
             return Err("corrupt response payload".into());
         }
         left -= n;
+        if left > 0 && !delay.is_zero() {
+            tokio::time::sleep(delay).await;
+        }
     }
     Ok(())
 }
@@ -118,7 +130,15 @@ async fn origin(
     force_close: bool,
     delay: Duration,
 ) -> Result<(), ErrorBox> {
-    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let read_delay = pacing_delay("PERF_ORIGIN_READ_DELAY_MS")?;
+    let listener = if read_delay.is_zero() {
+        TcpListener::bind("127.0.0.1:0").await?
+    } else {
+        let socket = TcpSocket::new_v4()?;
+        socket.set_recv_buffer_size(131072)?;
+        socket.bind("127.0.0.1:0".parse()?)?;
+        socket.listen(1024)?
+    };
     println!("READY {}", listener.local_addr()?);
     let payload: Arc<[u8]> = vec![b'x'; bytes].into();
     loop {
@@ -170,7 +190,7 @@ async fn origin(
                         }
                     }
                 }
-                if checked_body(&mut stream, length).await.is_err() {
+                if checked_body(&mut stream, length, read_delay).await.is_err() {
                     return;
                 }
                 if !delay.is_zero() {
@@ -207,6 +227,7 @@ struct Case {
     tls: Option<Arc<rustls::ClientConfig>>,
     handshakes: Arc<AtomicU64>,
     wait_eof: bool,
+    read_delay: Duration,
 }
 async fn operation(
     case: &Case,
@@ -216,7 +237,17 @@ async fn operation(
 ) -> Result<(), ErrorBox> {
     if connection.is_none() {
         *phase = "connect";
-        let socket = TcpStream::connect(case.target).await?;
+        let socket = if case.read_delay.is_zero() {
+            TcpStream::connect(case.target).await?
+        } else {
+            let socket = if case.target.is_ipv4() {
+                TcpSocket::new_v4()?
+            } else {
+                TcpSocket::new_v6()?
+            };
+            socket.set_recv_buffer_size(131072)?;
+            socket.connect(case.target).await?
+        };
         socket.set_nodelay(true)?;
         let wire: Wire = if let Some(config) = &case.tls {
             *phase = "inbound mTLS handshake";
@@ -265,7 +296,7 @@ async fn operation(
     if case.protocol == "echo" {
         stream.get_mut().write_all(&case.upload).await?;
         *phase = "echo read";
-        checked_body(stream, case.upload.len()).await?;
+        checked_body(stream, case.upload.len(), case.read_delay).await?;
     } else {
         stream.get_mut().write_all(request).await?;
         if !case.upload.is_empty() {
@@ -283,7 +314,7 @@ async fn operation(
                 return Err("wrong response length".into());
             }
             *phase = "HTTP payload";
-            checked_body(stream, length).await?;
+            checked_body(stream, length, case.read_delay).await?;
         } else {
             let mut discard = Vec::new();
             stream.take(65536).read_to_end(&mut discard).await?;
@@ -365,6 +396,7 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
         tls: tls_client()?,
         handshakes: Arc::new(AtomicU64::new(0)),
         wait_eof: std::env::var_os("PERF_FINISH_AT_BODY").is_none(),
+        read_delay: pacing_delay("PERF_DRIVER_READ_DELAY_MS")?,
     };
     let barrier = Arc::new(Barrier::new(concurrency));
     let start = Arc::new(OnceLock::new());
@@ -655,6 +687,7 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
         tls: tls_client()?,
         handshakes: Arc::new(AtomicU64::new(0)),
         wait_eof: std::env::var_os("PERF_FINISH_AT_BODY").is_none(),
+        read_delay: pacing_delay("PERF_DRIVER_READ_DELAY_MS")?,
     };
     let mut warmup_successes = 0;
     let mut warmup_dropped = 0;

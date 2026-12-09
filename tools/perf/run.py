@@ -34,7 +34,7 @@ def info(args):
 
 
 def clean_env():
-    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body", "perf_mtls_crl", "perf_probe_crl")}
+    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body", "perf_mtls_crl", "perf_probe_crl", "perf_driver_read_delay_ms", "perf_origin_read_delay_ms")}
 
 
 def reap(process, stop=False, timeout_seconds=10):
@@ -213,6 +213,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
         env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["origin_workers"]))
+        env["PERF_ORIGIN_READ_DELAY_MS"] = str(case.get("origin_read_delay_ms", 0))
         origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"]), "close" if implementation != "direct" and case["upstream_pool"] == "matched" else "keep", str(origin_delay(case))], stdout=origin_output, stderr=origin_output, env=env)
         origin_address = ready(origin, origin_log)
         port = origin_address.rsplit(":", 1)[1]
@@ -258,6 +259,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             driver_env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"]))
             if mtls:
                 driver_env["PERF_MTLS_DIR"] = str(tls_directory)
+            driver_env["PERF_DRIVER_READ_DELAY_MS"] = str(case.get("driver_read_delay_ms", 0))
             if case.get("finish_boundary") == "validated-body":
                 driver_env["PERF_FINISH_AT_BODY"] = "1"
             driver = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errors, text=True, env=driver_env)
@@ -378,6 +380,10 @@ def main():
             if args.trial_timeout < seconds + warmup + 22:
                 raise RuntimeError("trial deadline must allow warmup, measurement and bounded in-flight draining")
     for case in matrix["cases"]:
+        for key in ("driver_read_delay_ms", "origin_read_delay_ms"):
+            value = case.get(key, 0)
+            if type(value) is not int or not 0 <= value <= 20 or (value and case["mode"] != "http"):
+                raise RuntimeError(f"{key} must be 0..20 ms and HTTP-only")
         entries = case.get("client_crl_entries", 0)
         if type(entries) is not int or entries not in (0, 1, 1000, 10000) or (entries and case.get("inbound_transport") != "mtls"):
             raise RuntimeError("client_crl_entries must be 0/1/1000/10000 and require inbound mTLS")
@@ -416,6 +422,8 @@ def main():
             data["tls_profile"] = {"version": "TLS1.3", "cipher": "TLS_AES_128_GCM_SHA256", "key_exchange": "X25519", "certificates": "ECDSA P-256; one generated CA; client CN payments", "resumption": "disabled on client and both servers", "alpn": "http/1.1", "preflight": "every mTLS trial: allowed payments, denied other with spoofed role header, rejected missing/untrusted certificate"}
         if any("client_crl_entries" in case for case in matrix["cases"]):
             data["crl_profile"] = {"entries": sorted({case.get("client_crl_entries", 0) for case in matrix["cases"]}), "verification": "native Go SetupCrls/VerifyConnection and Rust WebPkiClientVerifier", "loading": "once at startup; periodic reload not measured", "freshness": "fresh signed CRLs valid for twelve hours; expiration behavior not measured", "probe": "same trusted client CN payments, serial 6: accepted when CRL is disabled, rejected before HTTP when enabled"}
+        if any(case.get("driver_read_delay_ms") or case.get("origin_read_delay_ms") for case in matrix["cases"]):
+            data["body_pacing_profile"] = {"validation_chunk_bytes": 32768, "requested_receive_buffer_bytes": 131072, "timing": "asynchronous pause between validated body chunks; actual timer wake-up may exceed requested delay", "scope": "driver response reads or origin request-body reads, as configured per case; no claim about exact wire-window size"}
         data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
         for case in matrix["cases"]:
             for repetition in range(matrix["repetitions"]):
