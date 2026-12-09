@@ -37,3 +37,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 
 - [Policy-size evaluation](2026-12-09-acl/README.md): 36/36 valid measurements, equal policy inputs, zero request errors. Go's 10,000-entry rows showed concurrency drops and missed arrivals; retain the generator limitation alongside completed-only latency.
 - [Slow-origin controls](2026-12-09-slow-origin/README.md): 18/18 valid measurements, zero errors or scheduler misses. The intentionally overloaded row produced identical admission loss in Go, Rust and direct origin.
+
+## Inbound mTLS
+
+[Inbound TLS 1.3 evaluation](2026-12-10-mtls/README.md): 48/48 valid trials with plaintext controls, zero errors, 96 authentication gates passed, and fresh/reused handshake counts verified. Rust led fresh HTTP/CONNECT and reused HTTP in this screen; reused CONNECT ranges overlap. Full report records boundary differences, p99 variability and resource limits. This is an initial bounded closed-loop TLS screen, not independent-host sustained capacity.
