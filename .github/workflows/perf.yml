@@ -7,7 +7,7 @@ on:
         default: counted
         required: true
         type: choice
-        options: [counted, open-loop]
+        options: [counted, open-loop, acl]
       requests:
         description: Measured operations per trial
         default: '5000'
@@ -54,6 +54,9 @@ jobs:
           if [[ "$PERF_PROFILE" == "open-loop" ]]
           then
             perf_args+=(--matrix tools/perf/open-loop.json)
+          elif [[ "$PERF_PROFILE" == "acl" ]]
+          then
+            perf_args+=(--matrix tools/perf/acl.json)
           else
             perf_args+=(--requests "$PERF_REQUESTS")
           fi

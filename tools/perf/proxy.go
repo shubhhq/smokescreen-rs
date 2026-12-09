@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net"
@@ -33,8 +34,8 @@ func (localResolver) LookupPort(_ context.Context, network, port string) (int, e
 	return net.LookupPort(network, port)
 }
 func main() {
-	if len(os.Args) != 5 {
-		panic("usage: proxy <bind> <origin-port> <matched|native> <off|info>")
+	if len(os.Args) != 6 {
+		panic("usage: proxy <bind> <origin-port> <matched|native> <off|info> <domains.json>")
 	}
 	config := smoke.NewConfig()
 	level := slog.LevelError
@@ -47,7 +48,15 @@ func main() {
 	config.IdleTimeout = 60 * time.Second
 	config.ConnectTimeout = 10 * time.Second
 	config.ConnTracker = conntrack.NewTracker(config.IdleTimeout, metrics.NewNoOpMetricsClient(), atomic.Value{}, nil)
-	legacy := &acl.ACL{DefaultRule: &acl.Rule{Policy: acl.Enforce, DomainGlobs: []string{"origin.test"}}}
+	domainsJSON, err := os.ReadFile(os.Args[5])
+	if err != nil {
+		panic(err)
+	}
+	var domains []string
+	if err := json.Unmarshal(domainsJSON, &domains); err != nil {
+		panic(err)
+	}
+	legacy := &acl.ACL{DefaultRule: &acl.Rule{Policy: acl.Enforce, DomainGlobs: domains}}
 	engine, err := legacy.Engine(aclv2.Options{})
 	if err != nil {
 		panic(err)

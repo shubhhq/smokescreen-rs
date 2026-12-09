@@ -104,6 +104,15 @@ def build(upstream, goproxy, temp):
     return {"go": go, "rust": examples / "perf_proxy", "io": examples / "perf_io"}
 
 
+def policy_domains(case):
+    count = case.get("policy_domain_count", 1)
+    if type(count) is not int or not 1 <= count <= 10000:
+        raise RuntimeError("policy_domain_count must be 1..10000")
+    # One default rule; equal exact/wildcard nonmatches, followed by the hit.
+    return [("*." if index % 2 else "") + f"service{index:05}.example.com"
+            for index in range(count - 1)] + ["origin.test"]
+
+
 def operation_budget(matrix, case):
     if matrix.get("kind") == "open-loop":
         return case["offered_rate"] * case["duration_seconds"], case["offered_rate"] * case["warmup_seconds"]
@@ -185,6 +194,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
     handles = []
     metrics = {}
     requests, warmup = operation_budget(matrix, case)
+    domains_json = json.dumps(policy_domains(case))
     open_loop = matrix.get("kind") == "open-loop"
     try:
         origin_output = origin_log.open("w"); handles.append(origin_output)
@@ -195,17 +205,22 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         port = origin_address.rsplit(":", 1)[1]
         target = origin_address
         if implementation != "direct":
+            domains_path = prefix.with_suffix(".domains.json")
+            domains_path.write_text(domains_json)
+            metrics["policy_domains_sha256"] = hashlib.sha256(domains_json.encode()).hexdigest()
             proxy_output = proxy_log.open("w"); handles.append(proxy_output)
             env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["proxy_workers"]), GOMAXPROCS=str(matrix["proxy_workers"]))
             if implementation == "go":
-                args = [str(binaries["go"]), "127.0.0.1:0", port, case["upstream_pool"], case["logging"]]
+                args = [str(binaries["go"]), "127.0.0.1:0", port, case["upstream_pool"], case["logging"], str(domains_path)]
             else:
                 config = prefix.with_suffix(".toml")
-                config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\nallowed_domains = ["origin.test"]\n')
+                config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\nallowed_domains = {domains_json}\n')
                 env["RUST_LOG"] = "info" if case["logging"] == "info" else "error,perf_proxy::runtime=info"
                 args = [str(binaries["rust"]), str(config)]
+            startup_started = time.monotonic()
             proxy = subprocess.Popen(args, stdout=proxy_output, stderr=proxy_output, env=env)
             target = ready(proxy, proxy_log)
+            metrics["proxy_startup_ready_seconds"] = time.monotonic() - startup_started
         expected = (407 if implementation == "go" else 403) if case["mode"] == "deny" else 200
         if open_loop:
             args = [str(binaries["io"]), "open-loop", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(case["duration_seconds"]), str(case["offered_rate"]), str(case["warmup_seconds"]), str(expected)]
@@ -315,6 +330,7 @@ def main():
         if args.requests is not None:
             raise RuntimeError("open-loop rate/duration come from its matrix, not --requests")
         for case in matrix["cases"]:
+            policy_domains(case)
             if case["reuse"]:
                 raise RuntimeError("open-loop qualification currently requires fresh connections")
             rate, seconds, warmup = case["offered_rate"], case["duration_seconds"], case["warmup_seconds"]
