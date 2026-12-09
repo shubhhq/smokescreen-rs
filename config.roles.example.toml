@@ -1,0 +1,23 @@
+listen = "127.0.0.1:4750"
+admin_listen = "127.0.0.1:9090"
+allowed_ports = [80, 443]
+global_allow_list = ["status.example.com"]
+global_deny_list = ["blocked.example.com"]
+
+# Identity comes from the verified client certificate Common Name, not headers.
+[tls]
+certificate = "certs/server.pem"
+key = "certs/server.key"
+client_ca = "certs/client-ca.pem"
+# client_crl = "certs/client-crl.pem"
+
+[services.webhooks]
+project = "payments"
+action = "enforce"
+allowed_domains = ["api.example.com", "*.partner.example"]
+
+[services.observer]
+project = "security"
+action = "report"
+
+# Without a default rule, unknown identities are denied.

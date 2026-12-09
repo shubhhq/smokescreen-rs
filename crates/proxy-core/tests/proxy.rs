@@ -38,6 +38,7 @@ impl Server {
                 policy,
                 Limits {
                     max_connections,
+                    shutdown_grace: Duration::ZERO,
                     request_timeout: Duration::from_secs(5),
                     ..Limits::default()
                 },

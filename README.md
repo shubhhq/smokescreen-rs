@@ -1,54 +1,42 @@
 # smokescreen-rs
 
-A private, experimental Rust rewrite of the core of Stripe Smokescreen and its goproxy transport. Rust 2024, Tokio and Hyper 1; no Go runtime or FFI.
+A private Rust rewrite of the core of Stripe Smokescreen and its goproxy transport. Rust 2024, Tokio and Hyper 1; original Rust implementation, no Go runtime or FFI.
 
-The workspace separates a reusable `egress-proxy-core` library from the `smokescreen-rs` policy library and CLI. It is an initial runnable slice, not a feature-complete or production-ready replacement for either upstream.
+The first parity milestone is implemented: streaming HTTP/1 and opaque CONNECT; service ACLs with enforce/report/open modes; mTLS certificate identity and CRLs; DNS-pinned IP enforcement; request/response hooks; idle/lifetime limits; atomic policy reload; and health/Prometheus endpoints.
+
+**Full feature parity is not complete.** [The scope matrix](docs/PARITY.md) records implemented behavior, compatibility differences and acceptance gates. MITM, direct WebSocket upgrades, upstream proxy chaining and pooling remain pending.
 
 ## Run
 
 ```sh
+cargo run -p smokescreen-rs -- --check --config config.example.toml
 cargo run -p smokescreen-rs -- --config config.example.toml
 curl --proxy http://127.0.0.1:4750 http://example.com/
 curl --proxy http://127.0.0.1:4750 https://example.com/
 ```
 
-The example binds to loopback and allows `example.com` and subdomains of `example.org` on ports 80 and 443. `*.example.org` excludes the apex. Other destinations return 403. HTTPS uses an opaque CONNECT tunnel: the client handles end-to-end TLS, so no proxy CA installation is needed.
+The example binds to loopback and permits `example.com` and subdomains of `example.org` on ports 80/443. Other destinations return 403. HTTPS stays end-to-end inside CONNECT; no proxy CA is installed. The simple example has no client authentication. Use [the role/mTLS example](config.roles.example.toml) to authenticate clients by certificate CN. Client-supplied headers cannot select a role.
 
-## Implemented
+The operational config is TOML. `acl_file` optionally loads a supported Smokescreen v1 YAML ACL; see [acl.example.yaml](acl.example.yaml). Unsupported nonempty MITM/upstream-proxy settings are rejected. The service allowlist takes precedence over global deny, matching upstream v1. Report/open modes still enforce ports and IP ranges.
 
-- HTTP/1 forward proxy with streaming request/response bodies and backpressure.
-- CONNECT tunneling, established only after upstream dialing succeeds.
-- A generic `Policy` trait controlling host/port and resolved addresses.
-- Default-deny domain/port allowlists, explicit CIDR denies, and conservative IPv4/IPv6 special-use filtering.
-- Validation of every returned DNS address; mixed permitted/denied answers reject the request. Dialing uses validated socket addresses without resolving the hostname a second time.
-- Hop-by-hop header removal, including Connection-nominated headers; proxy credentials never reach the origin. The HTTP Host header is derived from the validated URI authority.
-- Connection limits that continue to count upgraded tunnels, dial/header timeouts, request/tunnel lifetime limits, structured decision logs, and Ctrl-C cancellation of active tasks.
-- Strict TOML configuration and Linux/macOS CI for formatting, Clippy and tests.
+`SIGHUP` atomically reloads ACL policy on Unix. Invalid updates keep the old snapshot; listener, TLS and timeout changes require restart. `SIGTERM`/Ctrl-C stop admission and drain to the configured deadline. Idle and absolute request lifetimes are separate. Timeouts after HTTP headers have been sent close the stream. Over-capacity TCP connections close immediately.
 
-`request_timeout_seconds` is an absolute lifetime, not an idle timeout. HTTP response streaming is bounded by the upstream connection driver's lifetime; when a response has already started, timeout closes the stream rather than replacing it with 504. Over-capacity TCP connections are closed. IP literal targets are denied by the application policy. IDNs must be configured and requested in ASCII punycode. IP classification deliberately denies public exceptions within special-purpose ranges.
-
-## Development
+## Test and measure
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo run --release -p egress-proxy-core --example bench_local --locked -- 2000 16 65536
 ```
 
-Tests use local sockets and an explicitly permissive **test-only** loopback policy. They cover HTTP forwarding, header sanitation, CONNECT byte relay, tunnel capacity accounting, shutdown, malformed targets, host/port/IP denials and configuration validation without external network services.
+[End-to-end test instructions](docs/TESTING.md) cover real TLS, revocation, the CLI process, signals and chunked streaming. [Performance notes](docs/PERFORMANCE.md) explain the local direct/proxy comparison and its limits. CI runs formatting, Clippy and tests on Linux/macOS.
 
-GitHub Actions runs formatting, Clippy and tests on Linux and macOS using [.github/workflows/ci.yml](.github/workflows/ci.yml).
-
-## Scope and remaining parity
-
-This version has no client authentication or per-role ACLs; keep it on loopback or behind a separately authenticated boundary. It does not implement TLS interception, goproxy request/response middleware, WebSocket upgrades outside opaque CONNECT, mTLS/CRLs, Smokescreen YAML/CLI compatibility, upstream proxy chaining, Prometheus, hot reload, connection pooling, idle timeouts or draining shutdown. See [the roadmap](docs/ROADMAP.md).
-
-[The Rust replacement survey](docs/RUST-PROXY-SURVEY.md) explains why Hudsucker is the closest goproxy analogue and why its current CONNECT dialing needs adaptation for Smokescreen's security model. This transport is intentionally small; the survey remains the basis for reconsidering reuse rather than committing to a full goproxy rewrite.
+`egress-proxy-core` is reusable independently of the application: `Policy`, `Resolver`, `Middleware` and certificate-identity traits expose the customization boundaries. ACLs compile at startup; ordinary ASCII matching does not allocate. Bodies stream with backpressure, and connection/tunnel capacity stays bounded.
 
 ## References
 
-- [Stripe Smokescreen](https://github.com/stripe/smokescreen), reviewed at `dfc1430b2d14ecbe2624d1805314ec34deaa320f`.
-- [Stripe goproxy fork](https://github.com/stripe/goproxy), reviewed at `96784eea89f8aa308c0a95ad82959aa5aceca96c`.
-- [Original goproxy](https://github.com/elazarl/goproxy).
+- [Stripe Smokescreen](https://github.com/stripe/smokescreen), baseline `dfc1430b2d14ecbe2624d1805314ec34deaa320f`.
+- [Stripe goproxy](https://github.com/stripe/goproxy), baseline `96784eea89f8aa308c0a95ad82959aa5aceca96c`.
+- [Rust proxy library survey](docs/RUST-PROXY-SURVEY.md).
 
-Implementation is original Rust code. No upstream source or CA/private-key material is vendored. No open-source license is selected for this private project.
+No upstream source or private keys are vendored. No open-source license has been selected for this private project.

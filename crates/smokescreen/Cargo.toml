@@ -9,11 +9,29 @@ egress-proxy-core = { path = "../proxy-core" }
 tokio.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+http.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+http-body-util.workspace = true
+bytes.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
+rustls-pemfile = "2"
+x509-parser = "0.18"
+arc-swap = "1"
+serde_yaml_ng = "0.10"
+idna = "1"
+psl = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 ipnet = "2"
 clap = { version = "4", features = ["derive"] }
+tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+rcgen = { version = "0.14", features = ["x509-parser"] }
+tempfile = "3"
