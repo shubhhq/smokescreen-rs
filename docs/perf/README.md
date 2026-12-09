@@ -41,3 +41,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Inbound mTLS
 
 [Inbound TLS 1.3 evaluation](2026-12-10-mtls/README.md): 48/48 valid trials with plaintext controls, zero errors, 96 authentication gates passed, and fresh/reused handshake counts verified. Rust led fresh HTTP/CONNECT and reused HTTP in this screen; reused CONNECT ranges overlap. Full report records boundary differences, p99 variability and resource limits. This is an initial bounded closed-loop TLS screen, not independent-host sustained capacity.
+
+## Fixed-rate inbound mTLS
+
+[Fixed-rate TLS 1.3 qualification](2026-12-10-mtls-open-loop/README.md): 48 valid measurements, zero request errors, 96 authentication gates passed and 172,352 handshakes accounted for. Every path delivered all arrivals at 200/s. At 1,000/s every path group missed deadlines, including plaintext controls; the high-rate comparison is generator limited. Raw loss counts accompany completed-only latency. No independent-host capacity or sustained-budget claim.
