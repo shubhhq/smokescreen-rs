@@ -1,0 +1,9 @@
+listen = "127.0.0.1:4750"
+allowed_domains = ["example.com", "*.example.org"]
+allowed_ports = [80, 443]
+# Explicit deny ranges supplement built-in special-use address blocking.
+denied_cidrs = []
+connect_timeout_seconds = 10
+# Absolute lifetime for a request or CONNECT tunnel; not an idle timeout.
+request_timeout_seconds = 300
+max_connections = 1024
