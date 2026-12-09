@@ -17,7 +17,7 @@ The driver wrote HTTP requests, CONNECT headers and echo payloads through tokio-
 
 A deterministic request/response test with a bounded buffered transport reproduced a one-second stall at HTTP headers before the fix ([before log](flush-repro-before.log)). Adding explicit flushes before reads makes the same test pass for HTTP upload and echo ([after log](flush-repro-after.log)). The driver now distinguishes flush stages in future error logs. Production proxy code is unchanged.
 
-This is a confirmed harness bug and a plausible shared explanation for both CI stalls; the controlled full-workload repeat is still needed before qualifying the upload rows. Keep this failed run separate rather than retrying rows into its averages. The control must preserve the exact matrix and compare proxy binary hashes while changing the driver flush behavior.
+This is a confirmed harness bug and a plausible shared explanation for both CI stalls; the [controlled full-workload repeat](../2026-12-10-slow-peer-flush-control/README.md) subsequently passed all 48 trials with matching proxy/PKI hashes. Its runner CPU model differs, so it supports correction without isolating each original timeout's cause. Keep this failed run separate rather than retrying rows into its averages. The control must preserve the exact matrix and compare proxy binary hashes while changing the driver flush behavior.
 
 ## Evidence
 

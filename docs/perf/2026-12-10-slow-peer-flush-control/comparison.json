@@ -1,0 +1,759 @@
+{
+  "original_run": 48393488519,
+  "control_run": 48398095365,
+  "matrix_identical": true,
+  "proxy_binary_hashes_identical": true,
+  "driver_changed": true,
+  "public_certificate_and_crl_hashes_identical": true,
+  "binary_sha256": {
+    "original": {
+      "go": "24c949c16942316f3bea4701839b9e3518206c9c01d5822f2c1fd796c78af66e",
+      "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+      "io": "2715c7971f3369867c6ce767bcd30099a97aa32795ba8434792bd305fb29eba3"
+    },
+    "control": {
+      "go": "24c949c16942316f3bea4701839b9e3518206c9c01d5822f2c1fd796c78af66e",
+      "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+      "io": "6de0a4e4e8d908e98e93ae7d4a0a7e279d9588c6b3d8f49a0441f2d5953f077f"
+    }
+  },
+  "source": {
+    "original": {
+      "rust_commit": "bb6c145bbfb16921eee0ad0b5fc27957277c5c7e",
+      "rust_dirty": false,
+      "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+      "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+    },
+    "control": {
+      "rust_commit": "3b222ca1ee3124ade7bddcdd5dae8276acd0d50b",
+      "rust_dirty": false,
+      "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+      "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+    }
+  },
+  "hardware": {
+    "original": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  2\nOn-line CPU(s) list:                     0,1\nVendor ID:                               AuthenticAMD\nModel name:                              AMD EPYC 9V74 80-Core Processor\nCPU family:                              25\nModel:                                   17\nThread(s) per core:                      2\nCore(s) per socket:                      1\nSocket(s):                               1\nStepping:                                1\nBogoMIPS:                                5192.29\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves user_shstk avx512_bf16 clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm\nVirtualization:                          AMD-V\nHypervisor vendor:                       Microsoft\nVirtualization type:                     full\nL1d cache:                               32 KiB (1 instance)\nL1i cache:                               32 KiB (1 instance)\nL2 cache:                                1 MiB (1 instance)\nL3 cache:                                32 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0,1\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Vulnerable: No microcode\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+    "control": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  2\nOn-line CPU(s) list:                     0,1\nVendor ID:                               AuthenticAMD\nModel name:                              AMD EPYC 7763 64-Core Processor\nCPU family:                              25\nModel:                                   1\nThread(s) per core:                      2\nCore(s) per socket:                      1\nSocket(s):                               1\nStepping:                                1\nBogoMIPS:                                4890.85\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nVirtualization:                          AMD-V\nHypervisor vendor:                       Microsoft\nVirtualization type:                     full\nL1d cache:                               32 KiB (1 instance)\nL1i cache:                               32 KiB (1 instance)\nL2 cache:                                512 KiB (1 instance)\nL3 cache:                                32 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0,1\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Vulnerable: No microcode\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected"
+  },
+  "environment_difference": [
+    "hardware"
+  ],
+  "totals": {
+    "requests": 960,
+    "successes": 960,
+    "warmup_successes": 192,
+    "errors": 0,
+    "unmeasured_operations": 0,
+    "overload_dropped": 0,
+    "scheduler_missed": 0,
+    "tls_handshakes": 576
+  },
+  "authentication_gates": 96,
+  "raw_sha256": "2a4b156d75e0b0d08ce8143a6111005fff57bb406488b0d5b02888528a16050a",
+  "summary": [
+    {
+      "case_id": "plain-reader-0ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.999970667430206,
+      "operations_per_second_range": [
+        1.999963581463167,
+        1.999974247731594
+      ],
+      "payload_mib_per_second": 15.999765339441648,
+      "payload_mib_per_second_range": [
+        15.999708651705337,
+        15.999793981852752
+      ],
+      "p50_us": 9902.808,
+      "p50_us_range": [
+        9777.443,
+        10555.132
+      ],
+      "p95_us": 12049.055,
+      "p95_us_range": [
+        10951.653,
+        15249.243
+      ],
+      "p99_us": 12173.541,
+      "p99_us_range": [
+        11577.048,
+        15470.59
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 11981.99,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 15.54296875,
+      "proxy_cpu_seconds_median": 0.15458699999999997,
+      "driver_cpu_seconds_median": 0.182969
+    },
+    {
+      "case_id": "plain-reader-0ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9999647168224621,
+      "operations_per_second_range": [
+        1.9999633380720607,
+        1.9999696452607123
+      ],
+      "payload_mib_per_second": 15.999717734579697,
+      "payload_mib_per_second_range": [
+        15.999706704576486,
+        15.999757162085698
+      ],
+      "p50_us": 9104.11,
+      "p50_us_range": [
+        9022.138,
+        9158.357
+      ],
+      "p95_us": 10456.573,
+      "p95_us_range": [
+        10415.366,
+        10686.682
+      ],
+      "p99_us": 10646.802,
+      "p99_us_range": [
+        10511.595,
+        11213.778
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 10447.199,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 11.0625,
+      "proxy_cpu_seconds_median": 0.093714,
+      "driver_cpu_seconds_median": 0.16569
+    },
+    {
+      "case_id": "mtls-reader-0ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.9999729429660462,
+      "operations_per_second_range": [
+        1.999970609231915,
+        1.9999730087642682
+      ],
+      "payload_mib_per_second": 15.99978354372837,
+      "payload_mib_per_second_range": [
+        15.99976487385532,
+        15.999784070114146
+      ],
+      "p50_us": 18886.282,
+      "p50_us_range": [
+        18775.684,
+        19469.299
+      ],
+      "p95_us": 21031.971,
+      "p95_us_range": [
+        20156.933,
+        22671.533
+      ],
+      "p99_us": 21322.351,
+      "p99_us_range": [
+        20870.765,
+        23698.14
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 21125.041,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 17.9140625,
+      "proxy_cpu_seconds_median": 0.399834,
+      "driver_cpu_seconds_median": 0.324591
+    },
+    {
+      "case_id": "mtls-reader-0ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9999677577197907,
+      "operations_per_second_range": [
+        1.999966449962812,
+        1.9999707738270909
+      ],
+      "payload_mib_per_second": 15.999742061758326,
+      "payload_mib_per_second_range": [
+        15.999731599702496,
+        15.999766190616727
+      ],
+      "p50_us": 12822.699,
+      "p50_us_range": [
+        12655.18,
+        12877.361
+      ],
+      "p95_us": 14082.647,
+      "p95_us_range": [
+        13259.399,
+        14537.476
+      ],
+      "p99_us": 14817.468,
+      "p99_us_range": [
+        13811.22,
+        17696.11
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 14665.905,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 12.44140625,
+      "proxy_cpu_seconds_median": 0.182193,
+      "driver_cpu_seconds_median": 0.24206899999999998
+    },
+    {
+      "case_id": "plain-reader-1ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.993152935473523,
+      "operations_per_second_range": [
+        1.9930821996327261,
+        1.993221094523304
+      ],
+      "payload_mib_per_second": 15.945223483788183,
+      "payload_mib_per_second_range": [
+        15.94465759706181,
+        15.945768756186432
+      ],
+      "p50_us": 533783.799,
+      "p50_us_range": [
+        533592.663,
+        534669.23
+      ],
+      "p95_us": 535867.122,
+      "p95_us_range": [
+        535193.373,
+        542545.596
+      ],
+      "p99_us": 536074.084,
+      "p99_us_range": [
+        535957.607,
+        544857.917
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 535944.154,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 15.62109375,
+      "proxy_cpu_seconds_median": 0.153615,
+      "driver_cpu_seconds_median": 0.239319
+    },
+    {
+      "case_id": "plain-reader-1ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9934468886186674,
+      "operations_per_second_range": [
+        1.9932741464740258,
+        1.9934842655795986
+      ],
+      "payload_mib_per_second": 15.947575108949339,
+      "payload_mib_per_second_range": [
+        15.946193171792206,
+        15.947874124636789
+      ],
+      "p50_us": 533558.412,
+      "p50_us_range": [
+        533505.955,
+        534185.455
+      ],
+      "p95_us": 536988.093,
+      "p95_us_range": [
+        535530.768,
+        541656.626
+      ],
+      "p99_us": 537134.707,
+      "p99_us_range": [
+        536270.219,
+        543693.537
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 536999.464,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 11.10546875,
+      "proxy_cpu_seconds_median": 0.097157,
+      "driver_cpu_seconds_median": 0.24061299999999997
+    },
+    {
+      "case_id": "mtls-reader-1ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.9925591090086796,
+      "operations_per_second_range": [
+        1.9924288834129913,
+        1.992815480704402
+      ],
+      "payload_mib_per_second": 15.940472872069437,
+      "payload_mib_per_second_range": [
+        15.93943106730393,
+        15.942523845635217
+      ],
+      "p50_us": 538033.032,
+      "p50_us_range": [
+        537969.995,
+        538442.984
+      ],
+      "p95_us": 541212.699,
+      "p95_us_range": [
+        539804.908,
+        545408.178
+      ],
+      "p99_us": 541335.616,
+      "p99_us_range": [
+        540087.067,
+        550723.53
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 541198.608,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 17.80859375,
+      "proxy_cpu_seconds_median": 0.29625199999999996,
+      "driver_cpu_seconds_median": 0.316615
+    },
+    {
+      "case_id": "mtls-reader-1ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9927699119163813,
+      "operations_per_second_range": [
+        1.992426677611146,
+        1.9927792806548572
+      ],
+      "payload_mib_per_second": 15.94215929533105,
+      "payload_mib_per_second_range": [
+        15.939413420889167,
+        15.942234245238858
+      ],
+      "p50_us": 538165.848,
+      "p50_us_range": [
+        536728.696,
+        538279.904
+      ],
+      "p95_us": 539072.37,
+      "p95_us_range": [
+        538721.299,
+        539586.897
+      ],
+      "p99_us": 539747.522,
+      "p99_us_range": [
+        539194.182,
+        540272.525
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 539624.804,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 12.93359375,
+      "proxy_cpu_seconds_median": 0.166649,
+      "driver_cpu_seconds_median": 0.31711199999999995
+    },
+    {
+      "case_id": "plain-upload-0ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.999964257038791,
+      "operations_per_second_range": [
+        1.9999638174546002,
+        1.999970351239531
+      ],
+      "payload_mib_per_second": 16.00166714640509,
+      "payload_mib_per_second_range": [
+        16.001663629302286,
+        16.00171590596238
+      ],
+      "p50_us": 9419.099,
+      "p50_us_range": [
+        9401.432,
+        9477.787
+      ],
+      "p95_us": 10340.995,
+      "p95_us_range": [
+        10260.4,
+        10519.77
+      ],
+      "p99_us": 10636.66,
+      "p99_us_range": [
+        10566.861,
+        10753.906
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 10501.063,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 16.3203125,
+      "proxy_cpu_seconds_median": 0.16985699999999998,
+      "driver_cpu_seconds_median": 0.058663999999999994
+    },
+    {
+      "case_id": "plain-upload-0ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.999970124646275,
+      "operations_per_second_range": [
+        1.9999635830631086,
+        1.999970896223521
+      ],
+      "payload_mib_per_second": 16.00171409299505,
+      "payload_mib_per_second_range": [
+        16.001661753941455,
+        16.00172026636651
+      ],
+      "p50_us": 9811.894,
+      "p50_us_range": [
+        9765.748,
+        10124.163
+      ],
+      "p95_us": 10953.342,
+      "p95_us_range": [
+        10722.662,
+        15276.998
+      ],
+      "p99_us": 13091.376,
+      "p99_us_range": [
+        10844.12,
+        16912.45
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 11564.186,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 7.51171875,
+      "proxy_cpu_seconds_median": 0.183968,
+      "driver_cpu_seconds_median": 0.057675
+    },
+    {
+      "case_id": "mtls-upload-0ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.9999658499831217,
+      "operations_per_second_range": [
+        1.999962406306656,
+        1.9999712286139024
+      ],
+      "payload_mib_per_second": 16.001679891515348,
+      "payload_mib_per_second_range": [
+        16.001652338740655,
+        16.00172292581416
+      ],
+      "p50_us": 14307.595,
+      "p50_us_range": [
+        14009.393,
+        14741.121
+      ],
+      "p95_us": 19507.738,
+      "p95_us_range": [
+        16926.693,
+        19945.383
+      ],
+      "p99_us": 19579.336,
+      "p99_us_range": [
+        17824.91,
+        22658.392
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 19426.092,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 18.9453125,
+      "proxy_cpu_seconds_median": 0.34221999999999997,
+      "driver_cpu_seconds_median": 0.132986
+    },
+    {
+      "case_id": "mtls-upload-0ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9999647320219263,
+      "operations_per_second_range": [
+        1.9999625201023845,
+        1.9999720813897297
+      ],
+      "payload_mib_per_second": 16.001670946734023,
+      "payload_mib_per_second_range": [
+        16.001653249217615,
+        16.00172974885357
+      ],
+      "p50_us": 14191.305,
+      "p50_us_range": [
+        13965.966,
+        14305.631
+      ],
+      "p95_us": 15061.882,
+      "p95_us_range": [
+        14938.847,
+        15260.963
+      ],
+      "p99_us": 15483.044,
+      "p99_us_range": [
+        15086.984,
+        16294.059
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 15307.052,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 8.46484375,
+      "proxy_cpu_seconds_median": 0.296846,
+      "driver_cpu_seconds_median": 0.131604
+    },
+    {
+      "case_id": "plain-upload-1ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.993117675971135,
+      "operations_per_second_range": [
+        1.9928890617341943,
+        1.9935426985014624
+      ],
+      "payload_mib_per_second": 15.946887811749521,
+      "payload_mib_per_second_range": [
+        15.945058674597904,
+        15.950288407053204
+      ],
+      "p50_us": 533996.716,
+      "p50_us_range": [
+        533222.377,
+        534255.139
+      ],
+      "p95_us": 535661.885,
+      "p95_us_range": [
+        534946.552,
+        535799.737
+      ],
+      "p99_us": 536723.683,
+      "p99_us_range": [
+        536312.657,
+        537465.43
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 536577.047,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 16.234375,
+      "proxy_cpu_seconds_median": 0.17218599999999998,
+      "driver_cpu_seconds_median": 0.061003999999999996
+    },
+    {
+      "case_id": "plain-upload-1ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.9932309965054071,
+      "operations_per_second_range": [
+        1.9929819037584935,
+        1.9934245815720995
+      ],
+      "payload_mib_per_second": 15.94779448668828,
+      "payload_mib_per_second_range": [
+        15.945801501458337,
+        15.949343356269736
+      ],
+      "p50_us": 533275.253,
+      "p50_us_range": [
+        533060.354,
+        535046.455
+      ],
+      "p95_us": 535365.662,
+      "p95_us_range": [
+        535327.405,
+        535499.197
+      ],
+      "p99_us": 535543.719,
+      "p99_us_range": [
+        535422.502,
+        535607.248
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 535394.271,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 7.9375,
+      "proxy_cpu_seconds_median": 0.215718,
+      "driver_cpu_seconds_median": 0.058381
+    },
+    {
+      "case_id": "mtls-upload-1ms-8m-2rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 1.9930076927478129,
+      "operations_per_second_range": [
+        1.991693145613762,
+        1.9935656389134926
+      ],
+      "payload_mib_per_second": 15.946007838557453,
+      "payload_mib_per_second_range": [
+        15.935490177747612,
+        15.950471952752192
+      ],
+      "p50_us": 536270.148,
+      "p50_us_range": [
+        535150.375,
+        536983.777
+      ],
+      "p95_us": 539212.714,
+      "p95_us_range": [
+        539175.508,
+        540430.504
+      ],
+      "p99_us": 539737.799,
+      "p99_us_range": [
+        539321.695,
+        541684.639
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 539600.746,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 18.88671875,
+      "proxy_cpu_seconds_median": 0.296616,
+      "driver_cpu_seconds_median": 0.132615
+    },
+    {
+      "case_id": "mtls-upload-1ms-8m-2rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 1.992875719210438,
+      "operations_per_second_range": [
+        1.9928513570053925,
+        1.9928946972616168
+      ],
+      "payload_mib_per_second": 15.944951921378046,
+      "payload_mib_per_second_range": [
+        15.944756999946465,
+        15.94510376432073
+      ],
+      "p50_us": 535978.306,
+      "p50_us_range": [
+        535959.287,
+        536253.018
+      ],
+      "p95_us": 538239.179,
+      "p95_us_range": [
+        537310.381,
+        538545.579
+      ],
+      "p99_us": 538301.09,
+      "p99_us_range": [
+        538147.879,
+        539239.677
+      ],
+      "requests": 60,
+      "successes": 60,
+      "admitted": 60,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 538148.298,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 8.68359375,
+      "proxy_cpu_seconds_median": 0.304176,
+      "driver_cpu_seconds_median": 0.12863399999999997
+    }
+  ]
+}
