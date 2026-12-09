@@ -23,7 +23,7 @@ The example binds to loopback and allows `example.com` and subdomains of `exampl
 - Validation of every returned DNS address; mixed permitted/denied answers reject the request. Dialing uses validated socket addresses without resolving the hostname a second time.
 - Hop-by-hop header removal, including Connection-nominated headers; proxy credentials never reach the origin. The HTTP Host header is derived from the validated URI authority.
 - Connection limits that continue to count upgraded tunnels, dial/header timeouts, request/tunnel lifetime limits, structured decision logs, and Ctrl-C cancellation of active tasks.
-- Strict TOML configuration and a Linux/macOS CI template for formatting, Clippy and tests.
+- Strict TOML configuration and Linux/macOS CI for formatting, Clippy and tests.
 
 `request_timeout_seconds` is an absolute lifetime, not an idle timeout. HTTP response streaming is bounded by the upstream connection driver's lifetime; when a response has already started, timeout closes the stream rather than replacing it with 504. Over-capacity TCP connections are closed. IP literal targets are denied by the application policy. IDNs must be configured and requested in ASCII punycode. IP classification deliberately denies public exceptions within special-purpose ranges.
 
@@ -37,7 +37,7 @@ cargo test --workspace --locked
 
 Tests use local sockets and an explicitly permissive **test-only** loopback policy. They cover HTTP forwarding, header sanitation, CONNECT byte relay, tunnel capacity accounting, shutdown, malformed targets, host/port/IP denials and configuration validation without external network services.
 
-The CI definition is saved at [docs/ci-workflow.yml](docs/ci-workflow.yml). Activate it by moving it to `.github/workflows/ci.yml` with a GitHub credential that has `workflow` scope. The current credential can push code but cannot create workflow files.
+GitHub Actions runs formatting, Clippy and tests on Linux and macOS using [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Scope and remaining parity
 
