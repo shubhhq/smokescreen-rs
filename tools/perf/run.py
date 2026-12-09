@@ -153,9 +153,10 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         metrics.update(json.loads(stdout))
         metrics["driver_lifetime_seconds"] = time.monotonic() - started
         metrics["driver_resource"] = driver_usage
-        if driver.returncode or metrics["errors"]:
+        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0
+        if not metrics["valid"]:
+            metrics["failure"] = error_log.read_text()
             prefix.with_suffix(".failed.json").write_text(json.dumps(metrics, indent=2) + "\n")
-            raise RuntimeError(f"driver correctness failure: {error_log.read_text()}")
         if proxy:
             metrics["proxy_resource"] = reap(proxy, stop=True); proxy = None
             if metrics["proxy_resource"]["exit_code"] != 0:
@@ -184,6 +185,8 @@ def summarize(data, out):
             entry[key] = statistics.median(values)
             entry[key + "_range"] = [min(values), max(values)]
         entry["errors"] = sum(row["errors"] for row in rows)
+        entry["valid_trials"] = sum(row.get("valid", True) for row in rows)
+        entry["comparison_valid"] = entry["valid_trials"] == data["matrix"]["repetitions"] and not entry["errors"]
         if implementation != "direct":
             entry["proxy_peak_rss_mib"] = max(row["proxy_resource"]["peak_rss_mib"] for row in rows)
             entry["proxy_cpu_seconds_median"] = statistics.median(row["proxy_resource"]["user_seconds"] + row["proxy_resource"]["system_seconds"] for row in rows)
@@ -242,6 +245,7 @@ def main():
                     summarize(data, out)
                     print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
     data["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    data["status"] = "complete" if all(row["valid"] for row in data["trials"]) else "complete_with_errors"
     summarize(data, out)
     print(f"RESULTS {out / 'results.json'}", flush=True)
 

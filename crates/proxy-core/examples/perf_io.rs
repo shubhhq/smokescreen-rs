@@ -153,12 +153,15 @@ async fn operation(
     case: &Case,
     connection: &mut Option<BufReader<TcpStream>>,
     request: &[u8],
+    phase: &mut &'static str,
 ) -> Result<(), ErrorBox> {
     if connection.is_none() {
+        *phase = "connect";
         let socket = TcpStream::connect(case.target).await?;
         socket.set_nodelay(true)?;
         let mut stream = BufReader::new(socket);
         if case.protocol == "echo" && case.proxied {
+            *phase = "CONNECT handshake";
             stream
                 .get_mut()
                 .write_all(
@@ -176,14 +179,17 @@ async fn operation(
         *connection = Some(stream);
     }
     let stream = connection.as_mut().unwrap();
+    *phase = "request write";
     if case.protocol == "echo" {
         stream.get_mut().write_all(&case.upload).await?;
+        *phase = "echo read";
         checked_body(stream, case.upload.len()).await?;
     } else {
         stream.get_mut().write_all(request).await?;
         if !case.upload.is_empty() {
             stream.get_mut().write_all(&case.upload).await?;
         }
+        *phase = "HTTP headers";
         let (status, length, close) = head(stream).await?;
         if status != case.status {
             return Err(
@@ -194,6 +200,7 @@ async fn operation(
             if length != case.response {
                 return Err("wrong response length".into());
             }
+            *phase = "HTTP payload";
             checked_body(stream, length).await?;
         } else {
             let mut discard = Vec::new();
@@ -203,6 +210,7 @@ async fn operation(
             // Observe the server FIN before dropping a fresh HTTP socket. This
             // avoids turning the load generator into the active closer and
             // exhausting its ephemeral ports during repeated localhost trials.
+            *phase = "HTTP server EOF";
             let mut extra = [0; 1];
             if stream.read(&mut extra).await? != 0 {
                 return Err("unexpected bytes after complete response".into());
@@ -283,10 +291,11 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
         let start = start.clone();
         workers.spawn(async move {
             let mut connection = None;
+            let mut phase = "start";
             for _ in 0..warmup / concurrency + usize::from(worker < warmup % concurrency) {
                 timeout(
                     Duration::from_secs(10),
-                    operation(&case, &mut connection, &request),
+                    operation(&case, &mut connection, &request, &mut phase),
                 )
                 .await??;
             }
@@ -300,14 +309,14 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
                 let before = Instant::now();
                 match timeout(
                     Duration::from_secs(10),
-                    operation(&case, &mut connection, &request),
+                    operation(&case, &mut connection, &request, &mut phase),
                 )
                 .await
                 {
                     Ok(Ok(())) => latencies.push(before.elapsed().as_nanos() as u64),
                     result => {
                         if errors == 0 {
-                            eprintln!("benchmark error: {result:?}");
+                            eprintln!("benchmark error during {phase}: {result:?}");
                         }
                         errors += 1;
                         connection = None;
