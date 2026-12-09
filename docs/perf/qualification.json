@@ -559,6 +559,49 @@
         "warmup_successes": 48,
         "tls_handshakes": 48
       }
+    },
+    {
+      "dataset": "2026-12-10-sustained",
+      "raw_file": "2026-12-10-sustained/results.json.gz",
+      "raw_sha256": "a2dcb7b44fb6e5890887179839aaf21450ea021d36d025b9c307c311781e6f70",
+      "source": {
+        "rust_commit": "6f8572f603194f7a6e302e97fa202ad5fee0fa70",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "8ba6913cb013319a58dadee081def695af8e6e3ef2a866d642d6dc28ad67618d",
+        "rust": "4bc642ae6ae4f25e12d53f7604309340dd6a4917ff8a2a36435a760769bc0f5b",
+        "io": "63c6d5d77d6506df9e324e2e5ea48b989ed4a587f6460491e3278ad11cc9d925"
+      },
+      "load_model": "open-loop",
+      "case_count": 4,
+      "repetitions": 3,
+      "trial_count": 24,
+      "valid_trials": 24,
+      "direct_origin_trials": 0,
+      "status": "complete_with_loss",
+      "totals": {
+        "requests": 288000,
+        "successes": 287996,
+        "errors": 0,
+        "overload_dropped": 0,
+        "scheduler_missed": 4,
+        "unmeasured_operations": 0,
+        "warmup_successes": 24000,
+        "tls_handshakes": 155997
+      },
+      "counter_coverage_trials": {
+        "requests": 24,
+        "successes": 24,
+        "errors": 24,
+        "overload_dropped": 24,
+        "scheduler_missed": 24,
+        "unmeasured_operations": 24,
+        "warmup_successes": 24,
+        "tls_handshakes": 24
+      }
     }
   ]
 }

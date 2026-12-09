@@ -47,11 +47,17 @@ def extract(results):
                 points.append([sample["monotonic_seconds"] - stamps[0], rss,
                                kib(process.get("VmHWM")), int(process["Threads"]) if "Threads" in process else None])
             values = [point[1] for point in points]
+            high_water = [point[2] for point in points if point[2] is not None]
+            reported_peak = row.get(f"{role}_resource", {}).get("peak_rss_mib")
             roles[role] = {"available": bool(points), "sample_count": len(points),
                            "missing_sample_count": len(samples) - len(points),
                            "sampled_rss_mib_min": min(values) if values else None,
                            "sampled_rss_mib_median": statistics.median(values) if values else None,
                            "sampled_rss_mib_max": max(values) if values else None,
+                           "sampled_hwm_mib_max": max(high_water) if high_water else None,
+                           "hwm_decrease_count": sum(b < a for a, b in zip(high_water, high_water[1:])),
+                           "reported_peak_rss_mib": reported_peak,
+                           "reported_peak_below_sampled_hwm": (reported_peak < max(high_water)) if reported_peak is not None and high_water else None,
                            "points": points}
         trials.append({"case_id": row["case_id"], "implementation": row["implementation"],
                        "repetition": row["repetition"], "valid": row["valid"], "available": bool(samples),
@@ -62,7 +68,7 @@ def extract(results):
     return {"source": data["source"], "results_sha256": hashlib.sha256(raw).hexdigest(),
             "scope": "one-second process samples during driver lifetime, including warmup; exact measurement boundaries unavailable",
             "point_columns": ["seconds_since_first_snapshot", "VmRSS_mib", "VmHWM_mib", "threads"],
-            "limits": "sampled maxima can miss short peaks; use executed-process VmHWM for lifetime peaks; no leak or steady-state inference",
+            "limits": "sampled maxima can miss short peaks; Linux VmRSS/VmHWM are approximate, and observed VmHWM can decrease; no leak or steady-state inference",
             "trials": trials}
 
 
@@ -75,6 +81,7 @@ def main():
     (output / "resources.json").write_text(json.dumps(evidence, indent=2) + "\n")
     lines = ["# Sampled process memory", "", evidence["scope"] + ".", "", evidence["limits"] + ".",
              "", "VmRSS describes sampled resident memory; VmHWM is retained separately in each point. Roles remain separate. Missing samples are counted, and missing files remain unavailable. Sampling gaps and sampler failures are retained in resources.json. No phase-aligned or steady-state claim is made.",
+             "", "Linux documents these RSS counters as inaccurate ([proc_pid_status](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html)). resources.json records observed high-water decreases and flags final reported peaks below earlier sampled VmHWM without replacing either value.",
              "", "| Case / path / repetition | Role | Samples / snapshots | Span s | VmRSS min / median / max MiB |",
              "| --- | --- | ---: | ---: | ---: |"]
     for row in evidence["trials"]:

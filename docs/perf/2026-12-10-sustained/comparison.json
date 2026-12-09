@@ -1,0 +1,412 @@
+{
+  "run": 48402264916,
+  "source": {
+    "rust_commit": "6f8572f603194f7a6e302e97fa202ad5fee0fa70",
+    "rust_dirty": false,
+    "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+    "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+  },
+  "binary_sha256": {
+    "go": "8ba6913cb013319a58dadee081def695af8e6e3ef2a866d642d6dc28ad67618d",
+    "rust": "4bc642ae6ae4f25e12d53f7604309340dd6a4917ff8a2a36435a760769bc0f5b",
+    "io": "63c6d5d77d6506df9e324e2e5ea48b989ed4a587f6460491e3278ad11cc9d925"
+  },
+  "totals": {
+    "requests": 288000,
+    "successes": 287996,
+    "errors": 0,
+    "overload_dropped": 0,
+    "scheduler_missed": 4,
+    "unmeasured_operations": 0,
+    "warmup_successes": 24000,
+    "warmup_scheduler_missed": 0,
+    "tls_handshakes": 155997
+  },
+  "authentication_gates": 48,
+  "raw_sha256": "a2dcb7b44fb6e5890887179839aaf21450ea021d36d025b9c307c311781e6f70",
+  "scheduler_miss_trials": [
+    {
+      "case_id": "mtls-http-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "repetition": 1,
+      "scheduler_missed": 1,
+      "max_scheduler_lag_us": 6474.932
+    },
+    {
+      "case_id": "mtls-http-fresh-c8-200rps-60s",
+      "implementation": "go",
+      "repetition": 2,
+      "scheduler_missed": 2,
+      "max_scheduler_lag_us": 6180.811
+    },
+    {
+      "case_id": "plain-echo-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "repetition": 1,
+      "scheduler_missed": 1,
+      "max_scheduler_lag_us": 5468.361
+    }
+  ],
+  "resources": {
+    "snapshots": 1560,
+    "process_role_points": 4680,
+    "maximum_sample_gap_seconds": 1.0039140640001278,
+    "proxy_hwm_decrease_count": 30,
+    "proxy_final_peak_below_sampled_hwm_trials": 5
+  },
+  "minimum_conntrack_headroom": 211128,
+  "summary": [
+    {
+      "case_id": "plain-http-fresh-c8-200rps-60s",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 199.99851274105978,
+      "operations_per_second_range": [
+        199.99843740554195,
+        199.99855619042302
+      ],
+      "payload_mib_per_second": 0.1953110475986912,
+      "payload_mib_per_second_range": [
+        0.19531097402884956,
+        0.19531109002970998
+      ],
+      "p50_us": 788.804,
+      "p50_us_range": [
+        781.152,
+        789.79
+      ],
+      "p95_us": 924.568,
+      "p95_us_range": [
+        913.069,
+        929.378
+      ],
+      "p99_us": 1290.762,
+      "p99_us_range": [
+        1264.774,
+        1291.804
+      ],
+      "requests": 36000,
+      "successes": 36000,
+      "admitted": 36000,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 1144.779,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.4453125,
+      "proxy_cpu_seconds_median": 10.002209,
+      "driver_cpu_seconds_median": 3.2825189999999997
+    },
+    {
+      "case_id": "plain-http-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 199.99851841764217,
+      "operations_per_second_range": [
+        199.9983905062858,
+        199.99853727403124
+      ],
+      "payload_mib_per_second": 0.19531105314222869,
+      "payload_mib_per_second_range": [
+        0.19531092822879473,
+        0.19531107155667113
+      ],
+      "p50_us": 556.502,
+      "p50_us_range": [
+        547.088,
+        561.157
+      ],
+      "p95_us": 630.95,
+      "p95_us_range": [
+        624.991,
+        638.931
+      ],
+      "p99_us": 824.019,
+      "p99_us_range": [
+        821.655,
+        1048.291
+      ],
+      "requests": 36000,
+      "successes": 36000,
+      "admitted": 36000,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 672.368,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.5546875,
+      "proxy_cpu_seconds_median": 4.492967,
+      "driver_cpu_seconds_median": 3.035093
+    },
+    {
+      "case_id": "mtls-http-fresh-c8-200rps-60s",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 199.9985458972388,
+      "operations_per_second_range": [
+        199.96519992192523,
+        199.99863928925774
+      ],
+      "payload_mib_per_second": 0.19531107997777228,
+      "payload_mib_per_second_range": [
+        0.1952785155487551,
+        0.19531117118091576
+      ],
+      "p50_us": 1657.415,
+      "p50_us_range": [
+        1640.68,
+        1679.455
+      ],
+      "p95_us": 2123.498,
+      "p95_us_range": [
+        2044.437,
+        2154.699
+      ],
+      "p99_us": 2629.143,
+      "p99_us_range": [
+        2520.107,
+        2680.043
+      ],
+      "requests": 36000,
+      "successes": 35998,
+      "admitted": 35998,
+      "overload_dropped": 0,
+      "scheduler_missed": 2,
+      "offered_load_achieved": false,
+      "service_p99_us": 2381.712,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": false,
+      "proxy_peak_rss_mib": 20.7109375,
+      "proxy_cpu_seconds_median": 19.122118999999998,
+      "driver_cpu_seconds_median": 8.16474
+    },
+    {
+      "case_id": "mtls-http-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 199.99856499029633,
+      "operations_per_second_range": [
+        199.98194141235865,
+        199.99860936300274
+      ],
+      "payload_mib_per_second": 0.19531109862333626,
+      "payload_mib_per_second_range": [
+        0.1952948646605065,
+        0.19531114195605737
+      ],
+      "p50_us": 1220.806,
+      "p50_us_range": [
+        1220.605,
+        1227.964
+      ],
+      "p95_us": 1479.894,
+      "p95_us_range": [
+        1399.865,
+        1489.878
+      ],
+      "p99_us": 1850.041,
+      "p99_us_range": [
+        1766.281,
+        1966.499
+      ],
+      "requests": 36000,
+      "successes": 35999,
+      "admitted": 35999,
+      "overload_dropped": 0,
+      "scheduler_missed": 1,
+      "offered_load_achieved": false,
+      "service_p99_us": 1667.599,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": false,
+      "proxy_peak_rss_mib": 7.40234375,
+      "proxy_cpu_seconds_median": 9.400372,
+      "driver_cpu_seconds_median": 7.901350000000001
+    },
+    {
+      "case_id": "plain-echo-fresh-c8-200rps-60s",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 199.99857597680597,
+      "operations_per_second_range": [
+        199.99851736432444,
+        199.99860532639232
+      ],
+      "payload_mib_per_second": 24.999821997100746,
+      "payload_mib_per_second_range": [
+        24.999814670540555,
+        24.99982566579904
+      ],
+      "p50_us": 877.735,
+      "p50_us_range": [
+        862.661,
+        905.993
+      ],
+      "p95_us": 1247.324,
+      "p95_us_range": [
+        1132.406,
+        1289.78
+      ],
+      "p99_us": 1637.567,
+      "p99_us_range": [
+        1514.713,
+        1745.003
+      ],
+      "requests": 36000,
+      "successes": 36000,
+      "admitted": 36000,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 1499.609,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.03515625,
+      "proxy_cpu_seconds_median": 11.777592,
+      "driver_cpu_seconds_median": 4.654717
+    },
+    {
+      "case_id": "plain-echo-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 199.99854426726253,
+      "operations_per_second_range": [
+        199.98180510570901,
+        199.99859948647392
+      ],
+      "payload_mib_per_second": 24.999818033407816,
+      "payload_mib_per_second_range": [
+        24.997725638213627,
+        24.99982493580924
+      ],
+      "p50_us": 759.233,
+      "p50_us_range": [
+        753.636,
+        768.477
+      ],
+      "p95_us": 875.544,
+      "p95_us_range": [
+        849.051,
+        974.7
+      ],
+      "p99_us": 1405.726,
+      "p99_us_range": [
+        1394.52,
+        1450.797
+      ],
+      "requests": 36000,
+      "successes": 35999,
+      "admitted": 35999,
+      "overload_dropped": 0,
+      "scheduler_missed": 1,
+      "offered_load_achieved": false,
+      "service_p99_us": 1146.472,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": false,
+      "proxy_peak_rss_mib": 6.296875,
+      "proxy_cpu_seconds_median": 7.573708,
+      "driver_cpu_seconds_median": 4.709976
+    },
+    {
+      "case_id": "mtls-echo-fresh-c8-200rps-60s",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 199.9986320826894,
+      "operations_per_second_range": [
+        199.99855088383308,
+        199.99864726914947
+      ],
+      "payload_mib_per_second": 24.999829010336175,
+      "payload_mib_per_second_range": [
+        24.999818860479134,
+        24.999830908643684
+      ],
+      "p50_us": 1918.48,
+      "p50_us_range": [
+        1905.141,
+        1937.881
+      ],
+      "p95_us": 2575.35,
+      "p95_us_range": [
+        2565.621,
+        2616.676
+      ],
+      "p99_us": 3120.087,
+      "p99_us_range": [
+        3094.963,
+        3146.093
+      ],
+      "requests": 36000,
+      "successes": 36000,
+      "admitted": 36000,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 2896.509,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.51171875,
+      "proxy_cpu_seconds_median": 23.757303,
+      "driver_cpu_seconds_median": 10.695201
+    },
+    {
+      "case_id": "mtls-echo-fresh-c8-200rps-60s",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 199.99861160630493,
+      "operations_per_second_range": [
+        199.9985516171558,
+        199.9986125929579
+      ],
+      "payload_mib_per_second": 24.999826450788117,
+      "payload_mib_per_second_range": [
+        24.999818952144476,
+        24.999826574119737
+      ],
+      "p50_us": 1443.367,
+      "p50_us_range": [
+        1443.298,
+        1465.251
+      ],
+      "p95_us": 1568.764,
+      "p95_us_range": [
+        1567.005,
+        1620.203
+      ],
+      "p99_us": 2279.794,
+      "p99_us_range": [
+        2248.191,
+        2404.141
+      ],
+      "requests": 36000,
+      "successes": 36000,
+      "admitted": 36000,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 2103.361,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 7.39453125,
+      "proxy_cpu_seconds_median": 12.487019,
+      "driver_cpu_seconds_median": 9.720386000000001
+    }
+  ]
+}

@@ -59,3 +59,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Native DNS paths
 
 [Native versus fixed resolver evaluation](2026-12-10-dns/README.md): 24/24 valid trials, 4,800 measured successes and zero errors/loss. All 24 compiled Go/Rust native resolver probes returned only loopback; fixed/native trials use identical hostname/ACL inputs. Native cache behavior remains enabled, so this measures configured resolution paths rather than uncached wire latency. Full report retains protocol-dependent latency ordering and external-service/shared-host limits.
+
+## Minute-scale plaintext and inbound mTLS
+
+[Longer exposure](2026-12-10-sustained/README.md): 24/24 valid measurements, 287,996 successes, zero request errors and four missed arrivals out of 288,000 planned. All 48 authentication gates and 155,997 admitted-operation TLS handshakes passed accounting. Every process role has all 65 sampled points/trial, with no sampler errors. Observed approximate VmHWM inconsistencies remain flagged beside the raw values. This did not achieve full delivery or establish throughput/p99/memory regression budgets.

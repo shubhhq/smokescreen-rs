@@ -19,15 +19,15 @@ A **valid trial** has usable measurement/accounting; open-loop validity permits 
 | [Initial paced-body diagnostic](2026-12-10-slow-peer-diagnostic/README.md) | 8 MiB download/upload, 0/1 ms reader pacing, plaintext/mTLS | 46/48 valid | One measured and one warmup TLS upload timeout; 96 auth gates passed | Failed mTLS upload rows remain unranked; warmup-failure counters unavailable |
 | [Buffered TLS flush control](2026-12-10-slow-peer-flush-control/README.md) | Same matrix, proxy binaries and PKI; corrected driver | 48/48 valid | 960 measured successes; zero errors/loss; 96 auth gates passed | Runner CPU model changed; 20 operations/trial cannot set tail SLOs |
 | [Native DNS paths](2026-12-10-dns/README.md) | Fixed/native resolvers, same hostname/ACL, fresh HTTP/CONNECT at 20/s | 24/24 valid | 4,800 successes; zero errors/loss; 24 native probes returned only loopback | Normal caches and public DNS dependency; uncached wire latency unmeasured |
-| [Minute-scale exposure](https://github.com/shubhhq/smokescreen-rs/actions/runs/48402264916) | Plaintext/mTLS HTTP/CONNECT at 200/s, 60 s windows + 5 s warmup | 24 planned | Running; no terminal outcome claimed | Await full accounting, authentication and sampled-memory coverage |
+| [Minute-scale exposure](2026-12-10-sustained/README.md) | Plaintext/mTLS HTTP/CONNECT at 200/s, 60 s windows + 5 s warmup | 24/24 valid | 287,996 successes, zero request errors, four scheduler misses; 48 auth gates passed | Full delivery not achieved; approximate RSS counters and co-located scheduling limit budgets |
 
 [Machine-readable ledger](qualification.json) records raw hashes, exact revisions, trial counts, direct-control counts, status and counter coverage for every published dataset. Null totals indicate unavailable counters rather than zero. Counts include direct controls where present. No grand total or cross-run performance average is a comparative result.
 
 ## Gates still open
 
 - Independent origin/load hosts: not exercised. Current tools expose the local Mac mini and the co-located CI workflow, without an available independent benchmark topology.
-- Sustained regression budgets: unset. The minute-scale run is live; short successful screens alone cannot justify throughput, p99 or memory thresholds.
-- Process memory: executed-process lifetime peaks are reported on Linux. One-second per-role extraction now exists, but samples include warmup without exact phase markers; sampled maxima can miss brief peaks. No steady-state/leak assertion follows.
+- Sustained regression budgets: unset. The minute-scale run retained four missed arrivals and approximate-memory inconsistencies; these shared-host samples cannot justify throughput, p99 or exact memory thresholds.
+- Process memory: executed-process lifetime peaks are reported on Linux. All 4,680 minute-scale role points are retained, including flags for observed VmHWM decreases/final-peak discrepancies. Samples include warmup without exact phase markers; Linux RSS/HWM are approximate, and sampled maxima can miss brief peaks. No steady-state/leak assertion follows.
 - Failure attribution: captured Linux conntrack exhaustion is diagnosed; earlier Mac failures remain unclassified. Buffered TLS writes are a confirmed driver defect, while individual original upload timeout attribution retains runner/control limits.
 - Wider operational behavior: upstream TLS, DNS TTL/rebinding change scenarios, revocation refresh/expiry and longer soaks remain unmeasured. Existing DNS/IP authorization, identity isolation and policy boundaries must remain intact.
 
