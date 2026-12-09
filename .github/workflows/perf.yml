@@ -7,7 +7,7 @@ on:
         default: counted
         required: true
         type: choice
-        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer, dns]
+        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer, dns, sustained]
       reuse_tls_fixture_from_run:
         description: Optional prior evaluation run ID for a matched test PKI control
         default: ''
@@ -30,7 +30,7 @@ permissions:
 jobs:
   matrix:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.profile == 'sustained' && 40 || 20 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -83,6 +83,9 @@ jobs:
           elif [[ "$PERF_PROFILE" == "dns" ]]
           then
             perf_args+=(--matrix tools/perf/dns.json)
+          elif [[ "$PERF_PROFILE" == "sustained" ]]
+          then
+            perf_args+=(--matrix tools/perf/sustained.json)
           else
             perf_args+=(--requests "$PERF_REQUESTS")
           fi
