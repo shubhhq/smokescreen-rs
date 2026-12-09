@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Create a reviewable matrix report and comparison from a completed run."""
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("results", type=Path)
+    args = parser.parse_args()
+    data = json.loads(args.results.read_text())
+    if not data.get("finished_utc"):
+        raise RuntimeError("evaluation has not finished; do not report partial trials as complete")
+    matrix = data["matrix"]
+    expected = sum((2 + int(c["direct_baseline"])) * matrix["repetitions"] for c in matrix["cases"])
+    if len(data["trials"]) != expected:
+        raise RuntimeError(f"expected {expected} trials, got {len(data['trials'])}")
+    lookup = {(r["case_id"], r["implementation"]): r for r in data["summary"]}
+    valid = sum(r["valid"] for r in data["trials"])
+    errors = sum(r["errors"] for r in data["trials"])
+    lines = ["# Go/Rust local performance matrix", "", f"Run: {data['started_utc']} to {data['finished_utc']}. {len(matrix['cases'])} scenarios, {expected} trials; {valid} valid trials; {errors} unexpected operation failures. Raw data: [results.json](results.json).", "", f"Rust source `{data['source']['rust_commit']}` (dirty: {data['source']['rust_dirty']}); Go Smokescreen `{data['source']['go_smokescreen']}`, goproxy `{data['source']['go_goproxy']}`. Binary SHA-256 and full environment are in the raw data.", "", "## Protocol and measurement", "", f"Separate proxy, origin and correctness-checking load generator. Each trial: {matrix['warmup_requests_per_trial']:,} warmup + {matrix['requests_per_trial']:,} measured operations; {matrix['repetitions']} repetitions. Proxy workers {matrix['proxy_workers']}, origin/driver workers {matrix['origin_workers']}/{matrix['driver_workers']}. Matched profiles disable Go upstream pooling and close origin connections; native pooling is identified separately. Fresh HTTP includes server EOF; CONNECT reuse measures payload exchanges after admission. Direct rows diagnose harness limits and are in raw data.", "", "This is a fixed-budget, closed-loop localhost screen. Short samples, co-located processes, macOS TCP churn and scheduling affect results. Min/max trial ranges are not confidence intervals. Do not combine different scenarios into one speedup, infer an offered-load SLO from p99, or use these results as sustained production capacity. Real DNS, TLS/mTLS/CRLs, large policies, slow peers, WAN, chaining and soak loads are not measured.", "", "## Throughput and latency", "", "RPS and p99 below are medians of per-trial values. Throughput ranges are min/max across all three trials. A failed trial invalidates that implementation/scenario for ranking; its raw metrics/logs remain available.", "", "| Scenario | Go ops/s [range] | Rust ops/s [range] | Rust/Go | Go p99 µs | Rust p99 µs |", "| --- | ---: | ---: | ---: | ---: | ---: |"]
+    def rate(row):
+        if not row["comparison_valid"]:
+            return f"INVALID ({row['valid_trials']}/{row['trials']} valid trials, {row['errors']} errors)"
+        lo, hi = row["operations_per_second_range"]
+        return f"{row['operations_per_second']:,.0f} [{lo:,.0f}–{hi:,.0f}]"
+    def p99(row):
+        return f"{row['p99_us']:,.0f}" if row["comparison_valid"] else "—"
+    for case in matrix["cases"]:
+        go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
+        ratio = f"{rust['operations_per_second']/go['operations_per_second']:.2f}×" if go["comparison_valid"] and rust["comparison_valid"] else "—"
+        lines.append(f"| {case['id']} | {rate(go)} | {rate(rust)} | {ratio} | {p99(go)} | {p99(rust)} |")
+    lines += ["", "## Resource use", "", "Peak RSS is the maximum of each proxy process's lifetime maximum across repetitions. CPU is median lifetime user+system seconds; it includes startup, warmup and teardown, not just the measured window. Origin and driver resources are retained in JSON. These are not allocation counts or steady-state footprints.", "", "| Scenario | Go peak RSS MiB | Rust peak RSS MiB | Go CPU seconds | Rust CPU seconds |", "| --- | ---: | ---: | ---: | ---: |"]
+    for case in matrix["cases"]:
+        go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
+        lines.append(f"| {case['id']} | {go['proxy_peak_rss_mib']:.1f} | {rust['proxy_peak_rss_mib']:.1f} | {go['proxy_cpu_seconds_median']:.3f} | {rust['proxy_cpu_seconds_median']:.3f} |")
+    lines += ["", "## Interpretation and next measurements", "", "Inspect overlapping ranges before interpreting a median ratio. Large fresh-connection tails can reflect localhost TCP resource pressure; a correct response alone does not prove a stable throughput sample. Native Go pooling and matched fresh-upstream profiles answer different questions. INFO logging uses each implementation's own log format/buffering to regular files, not equal-byte log workloads.", "", "Next: diagnose any error phases, repeat unstable rows with isolated/time-based runs and host networking evidence, then use independent load/origin hosts with representative DNS, TLS, ACL sizes and sustained concurrency sweeps. Set regression budgets only after those measurements stabilize. The earlier aborted attempts remain in the artifact directory and are not merged into this run's summary.", "", "## Environment", "", "```text", data["environment"]["platform"], data["environment"].get("hardware", ""), data["environment"].get("os", ""), data["environment"]["go"], data["environment"]["rustc"], "```", ""]
+    output = args.results.parent
+    (output / "report.md").write_text("\n".join(lines))
+    rows = []
+    for row in data["summary"]:
+        if row["implementation"] == "direct":
+            continue
+        row = dict(row)
+        row["durations"] = [trial["elapsed_seconds"] for trial in data["trials"] if trial["case_id"] == row["case_id"] and trial["implementation"] == row["implementation"] and trial["elapsed_seconds"] is not None]
+        rows.append(row)
+    chart = {"cases": matrix["cases"], "summary": rows, "requests": matrix["requests_per_trial"]}
+    fragment = (ROOT / "tools/perf/chart.html").read_text().replace("__DATA__", json.dumps(chart).replace("<", "\\u003c"))
+    (output / "go-rust-performance.html").write_text(fragment)
+    print(output / "report.md")
+
+
+if __name__ == "__main__":
+    main()

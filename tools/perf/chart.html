@@ -1,0 +1,114 @@
+<style>
+#proxy-perf { color:var(--foreground); font-family:var(--font-sans); }
+#proxy-perf .perf-meta { margin-block:12px; color:var(--muted-foreground); }
+#proxy-perf .perf-chart { display:block; width:100%; height:900px; overflow:visible; }
+#proxy-perf .perf-chart text { fill:var(--foreground); font:inherit; }
+#proxy-perf .perf-chart .secondary { fill:var(--muted-foreground); }
+#proxy-perf .perf-chart .grid { stroke:var(--border); stroke-width:1; pointer-events:none; }
+#proxy-perf .perf-chart .range { stroke:var(--foreground); stroke-width:1; pointer-events:none; }
+#proxy-perf .perf-chart .invalid { fill:var(--destructive); }
+#proxy-perf .perf-chart .bar { transition:width .25s ease; }
+@media(prefers-reduced-motion:reduce) { #proxy-perf .perf-chart .bar { transition:none; } }
+</style>
+<section id="proxy-perf">
+  <label class="form-label" for="perf-metric">Go / Rust local performance</label>
+  <select class="form-select" id="perf-metric" aria-label="Performance metric">
+    <option value="operations_per_second">Throughput · operations/s · higher is better</option>
+    <option value="p99_us">p99 latency · µs · lower is better</option>
+    <option value="proxy_peak_rss_mib">Peak proxy RSS · MiB · lower is better</option>
+  </select>
+  <div class="perf-meta text-small" id="perf-meta" aria-live="polite"></div>
+  <svg class="perf-chart" role="img" aria-label="Go and Rust per-scenario measurements; bars show medians, whiskers show three-trial min/max. Failed samples are labeled and excluded from comparison."></svg>
+  <script type="application/json" id="perf-data">__DATA__</script>
+</section>
+<script>
+(() => {
+  const root = document.getElementById('proxy-perf');
+  const data = JSON.parse(root.querySelector('#perf-data').textContent);
+  const select = root.querySelector('#perf-metric');
+  const meta = root.querySelector('#perf-meta');
+  const svg = root.querySelector('svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  const number = new Intl.NumberFormat('en', {maximumFractionDigits:1});
+  const names = {go:'Go',rust:'Rust'};
+  const colors = {go:'var(--chart-1)',rust:'var(--chart-2)'};
+  const labels = {
+    'http-fresh-1k-c1':'HTTP fresh · 1 KiB · c1',
+    'http-fresh-1k-c32':'HTTP fresh · 1 KiB · c32',
+    'http-fresh-64k-c32':'HTTP fresh · 64 KiB · c32',
+    'http-fresh-1m-c8':'HTTP fresh · 1 MiB · c8',
+    'http-reuse-1k-c32':'HTTP reuse · matched · c32',
+    'http-reuse-native-pool-1k-c32':'HTTP reuse · Go pool on · c32',
+    'http-upload-64k-c16':'HTTP upload · 64 KiB · c16',
+    'http-info-logging-1k-c16':'HTTP INFO logs · 1 KiB · c16',
+    'connect-fresh-1k-c1':'CONNECT fresh · 1 KiB · c1',
+    'connect-fresh-64k-c32':'CONNECT fresh · 64 KiB · c32',
+    'connect-reuse-1k-c32':'CONNECT reuse · 1 KiB · c32',
+    'acl-deny-http-c32':'ACL deny · HTTP · c32'
+  };
+  const metrics = {
+    operations_per_second:{unit:'operations/s',range:'operations_per_second_range'},
+    p99_us:{unit:'µs',range:'p99_us_range'},
+    proxy_peak_rss_mib:{unit:'MiB',range:null}
+  };
+  function element(tag, attrs, text) {
+    const node=document.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,String(value));
+    if(text!==undefined)node.textContent=text;
+    svg.append(node);return node;
+  }
+  const groups=[];
+  data.cases.forEach((c,index)=>{
+    const y=index*70;
+    element('text',{x:0,y:y+16},labels[c.id] || c.id);
+    for(const [i,impl] of ['go','rust'].entries()) {
+      const row=data.summary.find(r=>r.case_id===c.id && r.implementation===impl);
+      const yy=y+34+i*19;
+      const label=element('text',{x:0,y:yy+5,class:'secondary'},names[impl]);
+      const bar=element('rect',{x:42,y:yy-7,height:13,width:0,fill:colors[impl],class:'bar'});
+      const range=element('line',{x1:42,x2:42,y1:yy,y2:yy,class:'range'});
+      const low=element('line',{x1:42,x2:42,y1:yy-4,y2:yy+4,class:'range'});
+      const high=element('line',{x1:42,x2:42,y1:yy-4,y2:yy+4,class:'range'});
+      const value=element('text',{x:0,y:yy+5,'text-anchor':'end'},'');
+      groups.push({row,bar,range,low,high,value,label});
+    }
+  });
+  const ticks=[];
+  for(let i=0;i<=4;i++){
+    const line=element('line',{x1:0,x2:0,y1:842,y2:847,class:'grid'});
+    const text=element('text',{x:0,y:864,'text-anchor':'middle',class:'secondary text-small'},'');
+    ticks.push({line,text});
+  }
+  const axis=element('text',{x:0,y:890,'text-anchor':'middle',class:'secondary'},'');
+  function draw(){
+    const key=select.value, setting=metrics[key];
+    const width=Math.max(280,root.getBoundingClientRect().width);
+    const left=42, right=width-96, span=Math.max(100,right-left);
+    const maximum=Math.max(1,...groups.filter(g=>g.row?.comparison_valid).map(g=>setting.range?g.row[setting.range][1]:g.row[key]));
+    const ceiling=maximum*1.03;
+    svg.setAttribute('width',String(width));
+    groups.forEach(g=>{
+      const row=g.row;
+      g.value.setAttribute('x',String(width-1));
+      const valid=row?.comparison_valid;
+      g.bar.setAttribute('width',valid?String(span*row[key]/ceiling):'0');
+      for(const node of [g.range,g.low,g.high]) node.style.display=valid && setting.range?'':'none';
+      g.value.textContent=valid?number.format(row[key]):`${row?.errors || 0} errors`;
+      g.value.setAttribute('class',valid?'':'invalid');
+      if(!valid)return;
+      const bounds=setting.range?row[setting.range]:[row[key],row[key]];
+      const x1=left+span*bounds[0]/ceiling, x2=left+span*bounds[1]/ceiling;
+      g.range.setAttribute('x1',String(x1));g.range.setAttribute('x2',String(x2));
+      for(const [node,x] of [[g.low,x1],[g.high,x2]]) {node.setAttribute('x1',String(x));node.setAttribute('x2',String(x));}
+      const tooltip=`${labels[row.case_id]} · ${names[row.implementation]}: ${number.format(row[key])} ${setting.unit}; trial range ${number.format(bounds[0])}–${number.format(bounds[1])}. ${data.requests} measured operations per trial; measured durations ${row.durations.map(v=>v.toFixed(3)).join(', ')} seconds.`;
+      g.bar.setAttribute('data-tooltip',tooltip);g.bar.setAttribute('aria-label',tooltip);
+    });
+    ticks.forEach((tick,i)=>{const x=left+span*i/4;tick.line.setAttribute('x1',String(x));tick.line.setAttribute('x2',String(x));tick.text.setAttribute('x',String(x));tick.text.textContent=number.format(ceiling*i/4);});
+    axis.setAttribute('x',String(left+span/2));axis.textContent=setting.unit;
+    meta.textContent=key==='proxy_peak_rss_mib'?'Maximum process-lifetime RSS across 3 trials · startup and warmup included':'Median of 3 trials · whiskers = min/max, not confidence intervals · local closed-loop screen';
+  }
+  select.addEventListener('change',draw);
+  new ResizeObserver(draw).observe(root);
+  draw();
+})();
+</script>

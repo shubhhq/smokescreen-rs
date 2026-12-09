@@ -150,10 +150,13 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             stdout = driver.stdout.read()
             driver.stdout.close()
             driver_usage = reap(driver)
-        metrics.update(json.loads(stdout))
+        if stdout.strip():
+            metrics.update(json.loads(stdout))
+        else:
+            metrics.update(requests=matrix["requests_per_trial"], warmup_requests=matrix["warmup_requests_per_trial"], successes=0, errors=0, unmeasured_operations=matrix["requests_per_trial"], elapsed_seconds=None, operations_per_second=None, payload_mib_per_second=None, p50_us=None, p95_us=None, p99_us=None, max_us=None)
         metrics["driver_lifetime_seconds"] = time.monotonic() - started
         metrics["driver_resource"] = driver_usage
-        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0
+        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip())
         if not metrics["valid"]:
             metrics["failure"] = error_log.read_text()
             prefix.with_suffix(".failed.json").write_text(json.dumps(metrics, indent=2) + "\n")
@@ -181,9 +184,9 @@ def summarize(data, out):
     for (case, implementation), rows in groups.items():
         entry = {"case_id": case, "implementation": implementation, "trials": len(rows)}
         for key in ("operations_per_second", "payload_mib_per_second", "p50_us", "p95_us", "p99_us"):
-            values = [row[key] for row in rows]
-            entry[key] = statistics.median(values)
-            entry[key + "_range"] = [min(values), max(values)]
+            values = [row[key] for row in rows if row[key] is not None]
+            entry[key] = statistics.median(values) if values else None
+            entry[key + "_range"] = [min(values), max(values)] if values else [None, None]
         entry["errors"] = sum(row["errors"] for row in rows)
         entry["valid_trials"] = sum(row.get("valid", True) for row in rows)
         entry["comparison_valid"] = entry["valid_trials"] == data["matrix"]["repetitions"] and not entry["errors"]
@@ -224,6 +227,8 @@ def main():
     if sys.platform == "darwin":
         data["environment"]["hardware"] = info(["sysctl", "-n", "hw.model", "hw.ncpu", "hw.memsize"])
         data["environment"]["os"] = info(["sw_vers"])
+    elif sys.platform.startswith("linux"):
+        data["environment"]["hardware"] = info(["lscpu"])
     with tempfile.TemporaryDirectory(prefix="smokescreen-perf-build-") as temp:
         binaries = build(upstream, goproxy, Path(temp))
         data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
@@ -243,7 +248,10 @@ def main():
                     row["port_pressure_before"] = pressure
                     data["trials"].append(row)
                     summarize(data, out)
-                    print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
+                    if row["operations_per_second"] is None:
+                        print(f"  INVALID: warmup/process failure; {row.get('failure', '')}", flush=True)
+                    else:
+                        print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
     data["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     data["status"] = "complete" if all(row["valid"] for row in data["trials"]) else "complete_with_errors"
     summarize(data, out)
