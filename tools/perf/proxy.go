@@ -25,10 +25,10 @@ import (
 	"github.com/stripe/smokescreen/v2/pkg/smokescreen/metrics"
 )
 
-type localResolver struct{}
+type localResolver struct{ host string }
 
-func (localResolver) LookupIP(_ context.Context, _, host string) ([]net.IP, error) {
-	if strings.TrimSuffix(host, ".") != "origin.test" {
+func (resolver localResolver) LookupIP(_ context.Context, _, host string) ([]net.IP, error) {
+	if strings.TrimSuffix(host, ".") != resolver.host {
 		return nil, fmt.Errorf("unexpected benchmark DNS: %s", host)
 	}
 	return []net.IP{net.ParseIP("127.0.0.1")}, nil
@@ -37,6 +37,22 @@ func (localResolver) LookupPort(_ context.Context, network, port string) (int, e
 	return net.LookupPort(network, port)
 }
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "resolve" {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		addresses, err := net.DefaultResolver.LookupIP(ctx, "ip", os.Args[2])
+		if err != nil {
+			panic(err)
+		}
+		values := make([]string, 0, len(addresses))
+		for _, address := range addresses {
+			values = append(values, address.String())
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(values); err != nil {
+			panic(err)
+		}
+		return
+	}
 	if len(os.Args) == 7 && os.Args[1] == "probe" {
 		size, err := strconv.Atoi(os.Args[5])
 		if err != nil {
@@ -66,7 +82,18 @@ func main() {
 		level = slog.LevelInfo
 	}
 	config.Log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
-	config.Resolver = localResolver{}
+	destinationHost := os.Getenv("PERF_DESTINATION_HOST")
+	if destinationHost == "" {
+		destinationHost = "origin.test"
+	}
+	config.Resolver = localResolver{host: destinationHost}
+	switch os.Getenv("PERF_DNS_MODE") {
+	case "", "fixed":
+	case "system":
+		config.Resolver = net.DefaultResolver
+	default:
+		panic("unknown benchmark DNS mode")
+	}
 	config.AllowMissingRole = true
 	config.IdleTimeout = 60 * time.Second
 	config.ConnectTimeout = 10 * time.Second

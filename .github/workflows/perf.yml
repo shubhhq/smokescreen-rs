@@ -7,7 +7,7 @@ on:
         default: counted
         required: true
         type: choice
-        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer]
+        options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer, dns]
       reuse_tls_fixture_from_run:
         description: Optional prior evaluation run ID for a matched test PKI control
         default: ''
@@ -80,6 +80,9 @@ jobs:
           elif [[ "$PERF_PROFILE" == "slow-peer" ]]
           then
             perf_args+=(--matrix tools/perf/slow-peer.json)
+          elif [[ "$PERF_PROFILE" == "dns" ]]
+          then
+            perf_args+=(--matrix tools/perf/dns.json)
           else
             perf_args+=(--requests "$PERF_REQUESTS")
           fi

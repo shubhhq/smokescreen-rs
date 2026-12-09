@@ -34,7 +34,7 @@ def info(args):
 
 
 def clean_env():
-    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body", "perf_mtls_crl", "perf_probe_crl", "perf_driver_read_delay_ms", "perf_origin_read_delay_ms")}
+    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body", "perf_mtls_crl", "perf_probe_crl", "perf_driver_read_delay_ms", "perf_origin_read_delay_ms", "perf_destination_host", "perf_dns_mode")}
 
 
 def reap(process, stop=False, timeout_seconds=10):
@@ -120,7 +120,7 @@ def policy_domains(case):
         raise RuntimeError("policy_domain_count must be 1..10000")
     # One default rule; equal exact/wildcard nonmatches, followed by the hit.
     return [("*." if index % 2 else "") + f"service{index:05}.example.com"
-            for index in range(count - 1)] + ["origin.test"]
+            for index in range(count - 1)] + [case.get("destination_host", "origin.test")]
 
 
 def operation_budget(matrix, case):
@@ -208,8 +208,27 @@ def trial(case, implementation, repetition, matrix, binaries, out):
     open_loop = matrix.get("kind") == "open-loop"
     mtls = case.get("inbound_transport", "plain") == "mtls"
     crl_entries = case.get("client_crl_entries", 0)
+    destination_host = case.get("destination_host", "origin.test")
+    dns_mode = case.get("dns_mode", "fixed")
     tls_directory = out / "tls"
     try:
+        if dns_mode == "system":
+            probes = {}
+            for name in ("go", "io"):
+                started = time.monotonic()
+                try:
+                    result = command([str(binaries[name]), "resolve", destination_host], capture_output=True, env=clean_env(), timeout=5)
+                except subprocess.CalledProcessError as error:
+                    prefix.with_suffix(f".dns-{name}.log").write_text((error.stdout or "") + (error.stderr or ""))
+                    raise RuntimeError(f"native DNS preflight failed for {name}: {error.stderr}") from error
+                except subprocess.TimeoutExpired as error:
+                    prefix.with_suffix(f".dns-{name}.log").write_text(str(error))
+                    raise RuntimeError(f"native DNS preflight deadline for {name}") from error
+                addresses = sorted(set(json.loads(result.stdout)))
+                if addresses != ["127.0.0.1"]:
+                    raise RuntimeError(f"native DNS fixture returned unexpected answers for {name}: {addresses}")
+                probes["go" if name == "go" else "rust"] = {"addresses": addresses, "process_wall_seconds": time.monotonic() - started}
+            metrics["dns_preflight"] = probes
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
         env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["origin_workers"]))
@@ -224,6 +243,8 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             metrics["policy_domains_sha256"] = hashlib.sha256(domains_json.encode()).hexdigest()
             proxy_output = proxy_log.open("w"); handles.append(proxy_output)
             env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["proxy_workers"]), GOMAXPROCS=str(matrix["proxy_workers"]))
+            env["PERF_DESTINATION_HOST"] = destination_host
+            env["PERF_DNS_MODE"] = dns_mode
             if mtls:
                 env["PERF_MTLS_DIR"] = str(tls_directory)
                 if crl_entries:
@@ -259,6 +280,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             driver_env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"]))
             if mtls:
                 driver_env["PERF_MTLS_DIR"] = str(tls_directory)
+            driver_env["PERF_DESTINATION_HOST"] = destination_host
             driver_env["PERF_DRIVER_READ_DELAY_MS"] = str(case.get("driver_read_delay_ms", 0))
             if case.get("finish_boundary") == "validated-body":
                 driver_env["PERF_FINISH_AT_BODY"] = "1"
@@ -381,6 +403,10 @@ def main():
             if args.trial_timeout < seconds + warmup + 22:
                 raise RuntimeError("trial deadline must allow warmup, measurement and bounded in-flight draining")
     for case in matrix["cases"]:
+        dns_mode = case.get("dns_mode", "fixed")
+        host = case.get("destination_host", "origin.test")
+        if dns_mode not in ("fixed", "system") or host not in ("origin.test", "127.0.0.1.sslip.io") or (dns_mode == "system" and host != "127.0.0.1.sslip.io"):
+            raise RuntimeError("unknown DNS mode/destination fixture")
         for key in ("driver_read_delay_ms", "origin_read_delay_ms"):
             value = case.get(key, 0)
             if type(value) is not int or not 0 <= value <= 20 or (value and case["mode"] != "http"):
@@ -433,6 +459,8 @@ def main():
             data["crl_profile"] = {"entries": sorted({case.get("client_crl_entries", 0) for case in matrix["cases"]}), "verification": "native Go SetupCrls/VerifyConnection and Rust WebPkiClientVerifier", "loading": "once at startup; periodic reload not measured", "freshness": "fresh signed CRLs valid for twelve hours; expiration behavior not measured", "probe": "same trusted client CN payments, serial 6: accepted when CRL is disabled, rejected before HTTP when enabled"}
         if any(case.get("driver_read_delay_ms") or case.get("origin_read_delay_ms") for case in matrix["cases"]):
             data["body_pacing_profile"] = {"validation_chunk_bytes": 32768, "requested_receive_buffer_bytes": 131072, "timing": "asynchronous pause between validated body chunks; actual timer wake-up may exceed requested delay", "scope": "driver response reads or origin request-body reads, as configured per case; no claim about exact wire-window size"}
+        if any(case.get("dns_mode") == "system" for case in matrix["cases"]):
+            data["dns_profile"] = {"native": "Go net.DefaultResolver; Rust SystemResolver / Tokio lookup_host", "fixture": "127.0.0.1.sslip.io", "control": "same destination hostname/policy with a fixed test resolver", "caching": "native host/recursive caches unmodified; not guaranteed uncached DNS or one wire query per request", "preflight": "both compiled native resolver probes must return only 127.0.0.1 before each system-DNS trial; wall time includes process startup"}
         data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
         for case in matrix["cases"]:
             for repetition in range(matrix["repetitions"]):

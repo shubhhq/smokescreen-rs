@@ -50,7 +50,11 @@ func probeMTLS(target, originPort, mode string, responseBytes int, directory str
 		err = stream.Handshake()
 		var response *http.Response
 		if err == nil {
-			authority := "origin.test:" + originPort
+			host := os.Getenv("PERF_DESTINATION_HOST")
+			if host == "" {
+				host = "origin.test"
+			}
+			authority := host + ":" + originPort
 			request := "GET http://" + authority + "/"
 			if mode == "echo" {
 				request = "CONNECT " + authority

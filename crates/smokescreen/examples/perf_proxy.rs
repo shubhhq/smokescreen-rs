@@ -25,7 +25,9 @@ impl Policy for LocalPolicy {
         ip == IpAddr::from([127, 0, 0, 1])
     }
 }
-struct LocalResolver;
+struct LocalResolver {
+    host: String,
+}
 impl Resolver for LocalResolver {
     fn resolve<'a>(
         &'a self,
@@ -33,7 +35,7 @@ impl Resolver for LocalResolver {
         port: u16,
     ) -> BoxFuture<'a, io::Result<Vec<SocketAddr>>> {
         Box::pin(async move {
-            if host != "origin.test" {
+            if host != self.host {
                 return Err(io::Error::other("unexpected benchmark DNS"));
             }
             Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))])
@@ -45,8 +47,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let path = std::env::args_os()
         .nth(1)
         .ok_or("usage: perf_proxy <config.toml>")?;
-    runtime::run(path.into(), false, |policy, limits| {
-        Proxy::new(LocalPolicy(policy), limits).with_resolver(LocalResolver)
+    let host = std::env::var("PERF_DESTINATION_HOST").unwrap_or_else(|_| "origin.test".into());
+    let system = match std::env::var("PERF_DNS_MODE").as_deref().unwrap_or("fixed") {
+        "fixed" => false,
+        "system" => true,
+        _ => return Err("unknown benchmark DNS mode".into()),
+    };
+    runtime::run(path.into(), false, move |policy, limits| {
+        let proxy = Proxy::new(LocalPolicy(policy), limits);
+        if system {
+            proxy
+        } else {
+            proxy.with_resolver(LocalResolver { host })
+        }
     })
     .await
 }

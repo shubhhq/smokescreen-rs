@@ -96,6 +96,17 @@ async fn head<S: AsyncRead + Unpin>(
     }
     Ok((status, length, close))
 }
+fn destination_host(protocol: &str) -> Result<String, ErrorBox> {
+    if protocol == "deny" {
+        return Ok("blocked.test".into());
+    }
+    let host = std::env::var("PERF_DESTINATION_HOST").unwrap_or_else(|_| "origin.test".into());
+    if !["origin.test", "127.0.0.1.sslip.io"].contains(&host.as_str()) {
+        return Err("unknown benchmark destination fixture".into());
+    }
+    Ok(host)
+}
+
 fn pacing_delay(name: &str) -> Result<Duration, ErrorBox> {
     let millis: u64 = std::env::var(name).unwrap_or_else(|_| "0".into()).parse()?;
     if millis > 20 {
@@ -216,6 +227,7 @@ async fn origin(
 }
 #[derive(Clone)]
 struct Case {
+    origin_host: Arc<str>,
     target: SocketAddr,
     origin_port: u16,
     protocol: String,
@@ -279,8 +291,8 @@ async fn operation(
                 .get_mut()
                 .write_all(
                     format!(
-                        "CONNECT origin.test:{} HTTP/1.1\r\nHost: origin.test:{}\r\n\r\n",
-                        case.origin_port, case.origin_port
+                        "CONNECT {}:{} HTTP/1.1\r\nHost: {}:{}\r\n\r\n",
+                        case.origin_host, case.origin_port, case.origin_host, case.origin_port
                     )
                     .as_bytes(),
                 )
@@ -381,11 +393,7 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
     {
         return Err("benchmark bounds exceeded".into());
     }
-    let host = if protocol == "deny" {
-        "blocked.test"
-    } else {
-        "origin.test"
-    };
+    let host = destination_host(&protocol)?;
     let path = if proxied {
         format!("http://{host}:{origin_port}/")
     } else {
@@ -393,6 +401,7 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
     };
     let request:Arc<[u8]>=format!("{} {path} HTTP/1.1\r\nHost: {host}:{origin_port}\r\nContent-Length: {upload_len}\r\nConnection: {}\r\n\r\n",if upload_len==0{"GET"}else{"POST"},if reuse{"keep-alive"}else{"close"}).into_bytes().into();
     let case = Case {
+        origin_host: host.into(),
         target,
         origin_port,
         protocol,
@@ -672,11 +681,7 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
     {
         return Err("open-loop bounds exceeded".into());
     }
-    let host = if protocol == "deny" {
-        "blocked.test"
-    } else {
-        "origin.test"
-    };
+    let host = destination_host(&protocol)?;
     let path = if proxied {
         format!("http://{host}:{origin_port}/")
     } else {
@@ -684,6 +689,7 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
     };
     let request: Arc<[u8]> = format!("{} {path} HTTP/1.1\r\nHost: {host}:{origin_port}\r\nContent-Length: {upload}\r\nConnection: close\r\n\r\n", if upload == 0 { "GET" } else { "POST" }).into_bytes().into();
     let case = Case {
+        origin_host: host.into(),
         target,
         origin_port,
         protocol,
@@ -760,6 +766,13 @@ async fn main() -> Result<(), ErrorBox> {
             }
             origin(&args[1], args[2].parse()?, args[3] == "close", Duration::from_millis(delay_ms)).await
         }
+        Some("resolve") if args.len() == 2 => {
+            use egress_proxy_core::Resolver;
+            let addresses = timeout(Duration::from_secs(3), egress_proxy_core::SystemResolver.resolve(&args[1], 0)).await??;
+            let values = addresses.iter().map(|address| format!("\"{}\"", address.ip())).collect::<Vec<_>>().join(",");
+            println!("[{values}]");
+            Ok(())
+        }
         Some("drive") => drive(&args[1..]).await,
         Some("open-loop") => drive_open_loop(&args[1..]).await,
         _ => Err("expected origin <http|echo> <response-bytes> <close|keep> [header-delay-ms] or drive ...".into()),
@@ -802,6 +815,7 @@ mod tests {
                 Ok::<_, ErrorBox>(())
             });
             let case = Case {
+                origin_host: Arc::from("origin.test"),
                 target: "127.0.0.1:1".parse()?,
                 origin_port: 1,
                 protocol: if echo { "echo" } else { "http" }.into(),
