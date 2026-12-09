@@ -12,6 +12,9 @@ http-body-util.workspace = true
 bytes.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+http.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
 
 tokio-util = { version = "0.7", features = ["rt"] }
 

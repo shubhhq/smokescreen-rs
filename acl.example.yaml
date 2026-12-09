@@ -1,0 +1,15 @@
+version: v1
+services:
+  - name: webhooks
+    project: payments
+    action: enforce
+    allowed_domains:
+      - api.example.com
+      - "*.partner.example"
+  - name: observer
+    project: security
+    action: report
+global_allow_list:
+  - status.example.com
+global_deny_list:
+  - blocked.example.com

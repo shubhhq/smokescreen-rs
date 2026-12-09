@@ -1,9 +1,19 @@
-//! Default-deny hostname/port policy and conservative public-address filtering.
-use egress_proxy_core::{Limits, Policy};
+//! Compiled service ACLs, conservative address filtering and atomic policy reloads.
+mod acl;
+pub mod admin;
+mod glob;
+pub mod tls;
+pub use acl::{Action, RuleConfig};
+
+use arc_swap::ArcSwap;
+use egress_proxy_core::{Decision, Limits, Policy, RequestContext};
 use ipnet::IpNet;
 use serde::Deserialize;
 use std::{
+    collections::HashMap,
     net::{IpAddr, SocketAddr},
+    path::{Path, PathBuf},
+    sync::Arc,
     time::Duration,
 };
 
@@ -11,16 +21,45 @@ use std::{
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub listen: SocketAddr,
+    #[serde(default)]
     pub allowed_domains: Vec<String>,
+    #[serde(default = "allowed_ports")]
     pub allowed_ports: Vec<u16>,
     #[serde(default)]
     pub denied_cidrs: Vec<String>,
+    #[serde(default)]
+    pub services: HashMap<String, RuleConfig>,
+    #[serde(default)]
+    pub default: Option<RuleConfig>,
+    #[serde(default)]
+    pub global_allow_list: Vec<String>,
+    #[serde(default)]
+    pub global_deny_list: Vec<String>,
+    #[serde(default)]
+    pub unsafe_allow_wildcards_across_public_suffixes: bool,
+    #[serde(default)]
+    pub acl_file: Option<PathBuf>,
+    #[serde(default)]
+    pub tls: Option<tls::TlsConfig>,
+    #[serde(default)]
+    pub admin_listen: Option<SocketAddr>,
     #[serde(default = "connect_timeout")]
     pub connect_timeout_seconds: u64,
     #[serde(default = "request_timeout")]
     pub request_timeout_seconds: u64,
+    #[serde(default = "idle_timeout")]
+    pub idle_timeout_seconds: u64,
+    #[serde(default = "shutdown_grace")]
+    pub shutdown_grace_seconds: u64,
+    #[serde(default = "connect_timeout")]
+    pub header_read_timeout_seconds: u64,
+    #[serde(default = "connect_timeout")]
+    pub tls_handshake_timeout_seconds: u64,
     #[serde(default = "max_connections")]
     pub max_connections: usize,
+}
+fn allowed_ports() -> Vec<u16> {
+    vec![80, 443]
 }
 fn connect_timeout() -> u64 {
     10
@@ -28,35 +67,92 @@ fn connect_timeout() -> u64 {
 fn request_timeout() -> u64 {
     300
 }
+fn idle_timeout() -> u64 {
+    60
+}
+fn shutdown_grace() -> u64 {
+    5
+}
 fn max_connections() -> usize {
     1024
 }
 
 #[derive(Debug, thiserror::Error)]
 #[error("invalid configuration: {0}")]
-pub struct ConfigError(String);
+pub struct ConfigError(pub(crate) String);
 
 impl Config {
-    pub fn build_policy(&self) -> Result<EgressPolicy, ConfigError> {
-        if self.max_connections == 0
-            || self.connect_timeout_seconds == 0
-            || self.request_timeout_seconds == 0
+    /// Blocking configuration I/O belongs at startup or in spawn_blocking on reload.
+    pub fn load(path: &Path) -> Result<Self, ConfigError> {
+        let input = std::fs::read_to_string(path)
+            .map_err(|err| ConfigError(format!("{}: {err}", path.display())))?;
+        let mut config: Self =
+            toml::from_str(&input).map_err(|err| ConfigError(err.to_string()))?;
+        let base = path.parent().unwrap_or_else(|| Path::new("."));
+        if let Some(acl_file) = &mut config.acl_file
+            && acl_file.is_relative()
         {
-            return Err(ConfigError("limits must be positive".into()));
+            *acl_file = base.join(&*acl_file);
         }
+        if let Some(tls) = &mut config.tls {
+            tls.resolve_paths(base);
+        }
+        Ok(config)
+    }
+    pub fn build_policy(&self) -> Result<EgressPolicy, ConfigError> {
+        self.limits()
+            .validate()
+            .map_err(|error| ConfigError(error.to_string()))?;
         if self.allowed_ports.contains(&0) {
             return Err(ConfigError("port zero is invalid".into()));
         }
-        let mut domains = Vec::new();
-        for pattern in &self.allowed_domains {
-            let (wildcard, host) = pattern
-                .strip_prefix("*.")
-                .map(|host| (true, host))
-                .unwrap_or((false, pattern));
-            let host = canonical_host(host)
-                .ok_or_else(|| ConfigError(format!("invalid domain pattern: {pattern}")))?;
-            domains.push((wildcard, host));
+        if self
+            .admin_listen
+            .is_some_and(|address| !address.ip().is_loopback())
+        {
+            return Err(ConfigError(
+                "admin_listen must bind to a loopback address".into(),
+            ));
         }
+        let acl = if let Some(path) = &self.acl_file {
+            if !self.allowed_domains.is_empty()
+                || !self.services.is_empty()
+                || self.default.is_some()
+                || !self.global_allow_list.is_empty()
+                || !self.global_deny_list.is_empty()
+                || self.unsafe_allow_wildcards_across_public_suffixes
+            {
+                return Err(ConfigError(
+                    "acl_file cannot be combined with inline ACL settings".into(),
+                ));
+            }
+            let input = std::fs::read_to_string(path)
+                .map_err(|err| ConfigError(format!("{}: {err}", path.display())))?;
+            acl::Acl::from_yaml(&input)?
+        } else {
+            if self.default.is_some() && !self.allowed_domains.is_empty() {
+                return Err(ConfigError(
+                    "allowed_domains cannot be combined with an explicit default rule".into(),
+                ));
+            }
+            let default = self.default.clone().or_else(|| {
+                (!self.allowed_domains.is_empty()).then(|| RuleConfig {
+                    action: Action::Enforce,
+                    project: String::new(),
+                    allowed_domains: self.allowed_domains.clone(),
+                })
+            });
+            acl::Acl::compile(
+                self.services
+                    .iter()
+                    .map(|(name, rule)| (name.clone(), rule.clone()))
+                    .collect(),
+                default,
+                &self.global_allow_list,
+                &self.global_deny_list,
+                self.unsafe_allow_wildcards_across_public_suffixes,
+            )?
+        };
         let denied = self
             .denied_cidrs
             .iter()
@@ -65,16 +161,39 @@ impl Config {
                     .map_err(|_| ConfigError(format!("invalid CIDR: {cidr}")))
             })
             .collect::<Result<Vec<IpNet>, _>>()?;
-        Ok(EgressPolicy {
-            domains,
-            ports: self.allowed_ports.clone(),
-            denied,
-        })
+        let mut ports = self.allowed_ports.clone();
+        ports.sort_unstable();
+        ports.dedup();
+        Ok(EgressPolicy { acl, ports, denied })
+    }
+    /// Only policy changes take effect live; transport changes require restart.
+    pub fn validate_reload(&self, next: &Self) -> Result<(), ConfigError> {
+        if self.listen != next.listen
+            || self.admin_listen != next.admin_listen
+            || self.tls != next.tls
+            || self.connect_timeout_seconds != next.connect_timeout_seconds
+            || self.request_timeout_seconds != next.request_timeout_seconds
+            || self.idle_timeout_seconds != next.idle_timeout_seconds
+            || self.shutdown_grace_seconds != next.shutdown_grace_seconds
+            || self.header_read_timeout_seconds != next.header_read_timeout_seconds
+            || self.tls_handshake_timeout_seconds != next.tls_handshake_timeout_seconds
+            || self.max_connections != next.max_connections
+        {
+            return Err(ConfigError(
+                "reload may only change ACL policy; listener, TLS and limits require restart"
+                    .into(),
+            ));
+        }
+        Ok(())
     }
     pub fn limits(&self) -> Limits {
         Limits {
             connect_timeout: Duration::from_secs(self.connect_timeout_seconds),
             request_timeout: Duration::from_secs(self.request_timeout_seconds),
+            idle_timeout: Duration::from_secs(self.idle_timeout_seconds),
+            shutdown_grace: Duration::from_secs(self.shutdown_grace_seconds),
+            header_read_timeout: Duration::from_secs(self.header_read_timeout_seconds),
+            tls_handshake_timeout: Duration::from_secs(self.tls_handshake_timeout_seconds),
             max_connections: self.max_connections,
         }
     }
@@ -82,46 +201,60 @@ impl Config {
 
 #[derive(Debug)]
 pub struct EgressPolicy {
-    domains: Vec<(bool, String)>,
+    acl: acl::Acl,
     ports: Vec<u16>,
     denied: Vec<IpNet>,
 }
+impl EgressPolicy {
+    fn decide(&self, identity: Option<&str>, host: &str, port: u16) -> Decision {
+        if self.ports.binary_search(&port).is_err() {
+            return Decision::deny("port is not allowed");
+        }
+        let Some(host) = glob::canonical_host(host) else {
+            return Decision::deny("invalid destination hostname");
+        };
+        self.acl.decide(identity, &host)
+    }
+}
 impl Policy for EgressPolicy {
     fn allows_destination(&self, host: &str, port: u16) -> bool {
-        let Some(host) = canonical_host(host) else {
-            return false;
-        };
-        self.ports.contains(&port)
-            && self.domains.iter().any(|(wildcard, domain)| {
-                if *wildcard {
-                    host.strip_suffix(domain)
-                        .is_some_and(|prefix| prefix.ends_with('.') && prefix.len() > 1)
-                } else {
-                    host == *domain
-                }
-            })
+        self.decide(None, host, port).allowed
+    }
+    fn authorize(&self, context: &RequestContext, host: &str, port: u16) -> Decision {
+        self.decide(context.identity.as_deref(), host, port)
     }
     fn allows_ip(&self, ip: IpAddr) -> bool {
         is_public(ip) && !self.denied.iter().any(|range| range.contains(&ip))
     }
 }
-fn canonical_host(host: &str) -> Option<String> {
-    let host = host.strip_suffix('.').unwrap_or(host);
-    if host.is_empty() || host.len() > 253 || host.parse::<IpAddr>().is_ok() {
-        return None;
+
+/// Readers hold an immutable compiled policy; replacement never blocks a request.
+pub struct ReloadablePolicy {
+    current: ArcSwap<EgressPolicy>,
+}
+impl ReloadablePolicy {
+    pub fn new(policy: EgressPolicy) -> Self {
+        Self {
+            current: ArcSwap::from_pointee(policy),
+        }
     }
-    if !host.split('.').all(|label| {
-        !label.is_empty()
-            && label.len() <= 63
-            && !label.starts_with('-')
-            && !label.ends_with('-')
-            && label
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-    }) {
-        return None;
+    pub fn replace(&self, policy: EgressPolicy) {
+        self.current.store(Arc::new(policy));
     }
-    Some(host.to_ascii_lowercase())
+}
+impl Policy for ReloadablePolicy {
+    fn snapshot(&self) -> Option<Arc<dyn Policy>> {
+        Some(self.current.load_full())
+    }
+    fn allows_destination(&self, host: &str, port: u16) -> bool {
+        self.current.load().allows_destination(host, port)
+    }
+    fn authorize(&self, context: &RequestContext, host: &str, port: u16) -> Decision {
+        self.current.load().authorize(context, host, port)
+    }
+    fn allows_ip(&self, ip: IpAddr) -> bool {
+        self.current.load().allows_ip(ip)
+    }
 }
 /// Conservative: special-purpose blocks stay denied, including public exceptions.
 pub fn is_public(ip: IpAddr) -> bool {
@@ -151,6 +284,129 @@ mod tests {
     use super::*;
     fn config() -> Config {
         toml::from_str(include_str!("../../../config.example.toml")).unwrap()
+    }
+    fn context(identity: Option<&str>) -> RequestContext {
+        RequestContext {
+            request_id: 1,
+            peer: "127.0.0.1:1234".parse().unwrap(),
+            identity: identity.map(Arc::from),
+            extensions: http::Extensions::new(),
+        }
+    }
+    #[test]
+    fn native_roles_use_authenticated_context_and_always_enforce_ip_policy() {
+        let cfg: Config = toml::from_str(
+            r#"
+listen = "127.0.0.1:4750"
+[services.billing]
+action = "enforce"
+allowed_domains = ["api.example.com"]
+[services.observer]
+action = "report"
+[services.automation]
+action = "open"
+"#,
+        )
+        .unwrap();
+        let policy = cfg.build_policy().unwrap();
+        assert!(
+            policy
+                .authorize(&context(Some("billing")), "api.example.com", 443)
+                .allowed
+        );
+        assert!(
+            !policy
+                .authorize(&context(Some("billing")), "other.example.com", 443)
+                .allowed
+        );
+        assert!(
+            !policy
+                .authorize(&context(None), "api.example.com", 443)
+                .allowed
+        );
+        assert!(
+            policy
+                .authorize(&context(Some("observer")), "other.example.com", 443)
+                .would_deny
+        );
+        assert!(
+            policy
+                .authorize(&context(Some("automation")), "other.example.com", 443)
+                .allowed
+        );
+        assert!(
+            !policy
+                .authorize(&context(Some("automation")), "other.example.com", 22)
+                .allowed
+        );
+        assert!(!policy.allows_ip("127.0.0.1".parse().unwrap()));
+    }
+    #[test]
+    fn reload_snapshot_stays_consistent_and_rejects_runtime_changes() {
+        let original = config();
+        let reloadable = ReloadablePolicy::new(original.build_policy().unwrap());
+        let snapshot = Policy::snapshot(&reloadable).unwrap();
+        let mut next = config();
+        next.allowed_domains = vec!["new.example.com".into()];
+        original.validate_reload(&next).unwrap();
+        reloadable.replace(next.build_policy().unwrap());
+        assert!(snapshot.allows_destination("example.com", 443));
+        assert!(!snapshot.allows_destination("new.example.com", 443));
+        assert!(!reloadable.allows_destination("example.com", 443));
+        assert!(reloadable.allows_destination("new.example.com", 443));
+        next.idle_timeout_seconds += 1;
+        assert!(original.validate_reload(&next).is_err());
+    }
+    #[test]
+    fn config_file_resolves_acl_and_tls_paths() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("proxy.toml");
+        std::fs::write(directory.path().join("acl.yaml"), "version: v1\nservices: []\ndefault:\n  action: enforce\n  allowed_domains: [example.com]\n").unwrap();
+        std::fs::write(
+            &path,
+            r#"
+listen = "127.0.0.1:4750"
+acl_file = "acl.yaml"
+[tls]
+certificate = "server.pem"
+key = "server.key"
+client_ca = "ca.pem"
+"#,
+        )
+        .unwrap();
+        let cfg = Config::load(&path).unwrap();
+        assert_eq!(
+            cfg.acl_file.as_deref(),
+            Some(directory.path().join("acl.yaml").as_path())
+        );
+        assert_eq!(
+            cfg.tls.as_ref().unwrap().certificate,
+            directory.path().join("server.pem")
+        );
+        assert!(
+            cfg.build_policy()
+                .unwrap()
+                .allows_destination("example.com", 80)
+        );
+    }
+    #[test]
+    fn rejects_ambiguous_or_unsafe_configuration() {
+        let mut cfg = config();
+        cfg.default = Some(RuleConfig {
+            action: Action::Open,
+            project: String::new(),
+            allowed_domains: Vec::new(),
+        });
+        assert!(cfg.build_policy().is_err());
+        cfg.default = None;
+        cfg.acl_file = Some("ignored.yaml".into());
+        assert!(cfg.build_policy().is_err());
+        cfg.acl_file = None;
+        cfg.idle_timeout_seconds = 0;
+        assert!(cfg.build_policy().is_err());
+        cfg.idle_timeout_seconds = 10;
+        cfg.admin_listen = Some("0.0.0.0:9090".parse().unwrap());
+        assert!(cfg.build_policy().is_err());
     }
     #[test]
     fn domain_boundaries_and_ports() {
