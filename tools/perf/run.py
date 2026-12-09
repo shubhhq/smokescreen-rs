@@ -289,11 +289,11 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             metrics["offered_load_achieved"] = metrics.get("scheduler_missed") == 0
         if mtls:
             if open_loop:
-                expected_handshakes = metrics.get("admitted", 0) + metrics.get("warmup_successes", 0)
+                expected_handshakes = metrics["admitted"] + metrics["warmup_successes"] if "admitted" in metrics and "warmup_successes" in metrics else None
             else:
                 expected_handshakes = case["concurrency"] if case["reuse"] else requests + warmup
             metrics["expected_tls_handshakes"] = expected_handshakes
-            complete = complete and metrics.get("tls_handshakes") == expected_handshakes
+            complete = complete and expected_handshakes is not None and metrics.get("tls_handshakes") == expected_handshakes
         metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and complete and metrics.get("unmeasured_operations", 0) == 0
         if not metrics["valid"]:
             metrics["failure"] = error_log.read_text()
@@ -355,6 +355,7 @@ def main():
     parser.add_argument("smokescreen", type=Path)
     parser.add_argument("goproxy", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--tls-fixtures", type=Path, help="reuse a prior run's test PKI directory; native authentication gates still apply")
     parser.add_argument("--matrix", type=Path, default=ROOT / "tools/perf/matrix.json")
     parser.add_argument("--case", action="append", help="limit to case IDs (pilot only)")
     parser.add_argument("--requests", type=int)
@@ -404,6 +405,8 @@ def main():
         matrix["cases"] = [case for case in matrix["cases"] if case["id"] in args.case]
         if len(matrix["cases"]) != len(set(args.case)):
             raise RuntimeError("unknown/duplicate case selection")
+    if args.tls_fixtures and not any(case.get("inbound_transport") == "mtls" for case in matrix["cases"]):
+        raise RuntimeError("reused TLS fixtures require mTLS scenarios")
     out = args.out.resolve(); out.mkdir(parents=True, exist_ok=False)
     data = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "matrix": matrix, "source": {"rust_commit": info(["git", "rev-parse", "HEAD"]), "rust_dirty": bool(info(["git", "status", "--porcelain"])), "go_smokescreen": SMOKESCREEN_PIN, "go_goproxy": GOPROXY_PIN},
@@ -416,7 +419,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="smokescreen-perf-build-") as temp:
         binaries = build(upstream, goproxy, Path(temp))
         if any(case.get("inbound_transport") == "mtls" for case in matrix["cases"]):
-            command([str(binaries["go"]), "certs", str(out / "tls")])
+            if args.tls_fixtures:
+                fixture_source = args.tls_fixtures.resolve()
+                shutil.copytree(fixture_source, out / "tls")
+                data["tls_fixture_source"] = {"mode": "reused", "directory": str(fixture_source)}
+            else:
+                command([str(binaries["go"]), "certs", str(out / "tls")])
+                data["tls_fixture_source"] = {"mode": "generated"}
             data["tls_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.der") if not path.name.endswith((".key.der", ".crl.der"))}
             data["crl_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.crl*")}
             data["tls_profile"] = {"version": "TLS1.3", "cipher": "TLS_AES_128_GCM_SHA256", "key_exchange": "X25519", "certificates": "ECDSA P-256; one generated CA; client CN payments", "resumption": "disabled on client and both servers", "alpn": "http/1.1", "preflight": "every mTLS trial: allowed payments, denied other with spoofed role header, rejected missing/untrusted certificate"}

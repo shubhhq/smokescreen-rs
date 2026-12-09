@@ -49,3 +49,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Native client CRLs
 
 [CRL-disabled and 1/1,000/10,000-entry evaluation](2026-12-10-mtls-crl/README.md): 48/48 valid measurements, full 200/s delivery, 96,000 successes, zero errors/loss, 240 authentication gates passed and 115,200 handshakes accounted for. The same trusted allowed identity was accepted in disabled controls and rejected when listed in enabled CRLs. Downloaded signatures, list sizes and fingerprints were independently checked. CRL refresh/expiry and multi-issuer behavior remain outside this bounded comparison.
+
+## Paced-body failure retained
+
+[Initial slow-peer diagnostic](2026-12-10-slow-peer-diagnostic/README.md): 46/48 valid trials, one measured TLS upload timeout and one warmup failure. A missing driver flush on buffered transports is reproduced by a deterministic regression; the matching full-workload control is pending. Both mTLS upload comparisons remain unqualified. Failed rows are retained rather than retried into their averages.

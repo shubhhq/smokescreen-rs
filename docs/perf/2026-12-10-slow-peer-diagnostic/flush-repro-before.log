@@ -1,0 +1,26 @@
+
+running 1 test
+test tests::buffered_transport_flushes_requests_before_waiting_for_responses ... FAILED
+
+failures:
+
+---- tests::buffered_transport_flushes_requests_before_waiting_for_responses stdout ----
+
+thread 'tests::buffered_transport_flushes_requests_before_waiting_for_responses' (1505389) panicked at crates/proxy-core/examples/perf_io.rs:819:13:
+buffered echo=false stalled during HTTP headers: Err(Elapsed(()))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::buffered_transport_flushes_requests_before_waiting_for_responses
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+   Compiling ring v0.17.14
+   Compiling rustls v0.23.48
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling egress-proxy-core v0.1.0 (crates/proxy-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.42s
+     Running unittests examples/perf_io.rs (target/debug/build/egress-proxy-core/609156359031574e/out/perf_io-609156359031574e)
+error: test failed, to rerun pass `-p egress-proxy-core --example perf_io`

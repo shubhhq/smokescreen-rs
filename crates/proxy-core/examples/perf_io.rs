@@ -285,6 +285,8 @@ async fn operation(
                     .as_bytes(),
                 )
                 .await?;
+            *phase = "CONNECT request flush";
+            stream.get_mut().flush().await?;
             if head(&mut stream).await?.0 != 200 {
                 return Err("CONNECT did not succeed".into());
             }
@@ -295,6 +297,8 @@ async fn operation(
     *phase = "request write";
     if case.protocol == "echo" {
         stream.get_mut().write_all(&case.upload).await?;
+        *phase = "echo flush";
+        stream.get_mut().flush().await?;
         *phase = "echo read";
         checked_body(stream, case.upload.len(), case.read_delay).await?;
     } else {
@@ -302,6 +306,10 @@ async fn operation(
         if !case.upload.is_empty() {
             stream.get_mut().write_all(&case.upload).await?;
         }
+        // Async TLS writes may retain final bytes even after write_all returns.
+        // Deliver the entire request before waiting for the peer's response.
+        *phase = "HTTP request flush";
+        stream.get_mut().flush().await?;
         *phase = "HTTP headers";
         let (status, length, close) = head(stream).await?;
         if status != case.status {
@@ -755,5 +763,73 @@ async fn main() -> Result<(), ErrorBox> {
         Some("drive") => drive(&args[1..]).await,
         Some("open-loop") => drive_open_loop(&args[1..]).await,
         _ => Err("expected origin <http|echo> <response-bytes> <close|keep> [header-delay-ms] or drive ...".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TLS may accept plaintext without sending the final encrypted bytes. A
+    // bounded buffered transport makes the same write/read deadlock deterministic.
+    #[tokio::test]
+    async fn buffered_transport_flushes_requests_before_waiting_for_responses()
+    -> Result<(), ErrorBox> {
+        for echo in [false, true] {
+            let (client, server) = tokio::io::duplex(64);
+            let peer = tokio::spawn(async move {
+                let mut stream = BufReader::new(server);
+                if !echo {
+                    let mut line = String::new();
+                    loop {
+                        line.clear();
+                        if stream.read_line(&mut line).await? == 0 {
+                            return Err("request ended before headers".into());
+                        }
+                        if line == "\r\n" {
+                            break;
+                        }
+                    }
+                }
+                checked_body(&mut stream, 64, Duration::ZERO).await?;
+                let response = if echo {
+                    vec![b'x'; 64]
+                } else {
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx".to_vec()
+                };
+                stream.get_mut().write_all(&response).await?;
+                stream.get_mut().shutdown().await?;
+                Ok::<_, ErrorBox>(())
+            });
+            let case = Case {
+                target: "127.0.0.1:1".parse()?,
+                origin_port: 1,
+                protocol: if echo { "echo" } else { "http" }.into(),
+                proxied: false,
+                reuse: false,
+                response: 1,
+                upload: vec![b'x'; 64].into(),
+                status: 200,
+                tls: None,
+                handshakes: Arc::new(AtomicU64::new(0)),
+                wait_eof: false,
+                read_delay: Duration::ZERO,
+            };
+            let wire: Wire = Box::new(tokio::io::BufWriter::with_capacity(512, client));
+            let mut connection = Some(BufReader::new(wire));
+            let mut phase = "start";
+            let request = b"POST / HTTP/1.1\r\nHost: origin.test\r\nContent-Length: 64\r\nConnection: close\r\n\r\n";
+            let result = timeout(
+                Duration::from_secs(1),
+                operation(&case, &mut connection, request, &mut phase),
+            )
+            .await;
+            assert!(
+                matches!(result, Ok(Ok(()))),
+                "buffered echo={echo} stalled during {phase}: {result:?}"
+            );
+            peer.await??;
+        }
+        Ok(())
     }
 }

@@ -8,6 +8,11 @@ on:
         required: true
         type: choice
         options: [counted, open-loop, acl, slow-origin, mtls, mtls-open-loop, mtls-crl, slow-peer]
+      reuse_tls_fixture_from_run:
+        description: Optional prior evaluation run ID for a matched test PKI control
+        default: ''
+        required: false
+        type: string
       requests:
         description: Measured operations per trial
         default: '5000'
@@ -21,6 +26,7 @@ on:
         type: boolean
 permissions:
   contents: read
+  actions: read
 jobs:
   matrix:
     runs-on: ubuntu-latest
@@ -49,6 +55,8 @@ jobs:
           PERF_PROFILE: ${{ inputs.profile }}
           PERF_REQUESTS: ${{ inputs.requests }}
           PERF_GUARD: ${{ inputs.guard_conntrack }}
+          PERF_TLS_REFERENCE: ${{ inputs.reuse_tls_fixture_from_run }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           perf_args=()
           if [[ "$PERF_PROFILE" == "open-loop" ]]
@@ -79,6 +87,18 @@ jobs:
           then
             perf_args+=(--guard-conntrack)
           fi
+          if [[ -n "$PERF_TLS_REFERENCE" ]]
+          then
+            if [[ ! "$PERF_TLS_REFERENCE" =~ ^[0-9]+$ ]]
+            then
+              echo "TLS fixture reference must be a numeric run ID" >&2
+              exit 1
+            fi
+            fixture_dir="artifacts/perf/tls-reference-$PERF_TLS_REFERENCE"
+            gh run download "$PERF_TLS_REFERENCE" --repo "$GITHUB_REPOSITORY" -n performance-evidence --dir "$fixture_dir"
+            perf_args+=(--tls-fixtures "$fixture_dir/tls")
+          fi
+          unset GH_TOKEN
           python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix "${perf_args[@]}"
       - run: python3 tools/perf/report.py artifacts/perf/linux-matrix/results.json
       - run: python3 tools/perf/diagnose.py artifacts/perf/linux-matrix/results.json

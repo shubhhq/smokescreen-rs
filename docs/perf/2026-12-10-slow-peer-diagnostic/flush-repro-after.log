@@ -1,0 +1,9 @@
+
+running 1 test
+test tests::buffered_transport_flushes_requests_before_waiting_for_responses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling egress-proxy-core v0.1.0 (crates/proxy-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests examples/perf_io.rs (target/debug/build/egress-proxy-core/609156359031574e/out/perf_io-609156359031574e)
