@@ -45,3 +45,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Fixed-rate inbound mTLS
 
 [Fixed-rate TLS 1.3 qualification](2026-12-10-mtls-open-loop/README.md): 48 valid measurements, zero request errors, 96 authentication gates passed and 172,352 handshakes accounted for. Every path delivered all arrivals at 200/s. At 1,000/s every path group missed deadlines, including plaintext controls; the high-rate comparison is generator limited. Raw loss counts accompany completed-only latency. No independent-host capacity or sustained-budget claim.
+
+## Native client CRLs
+
+[CRL-disabled and 1/1,000/10,000-entry evaluation](2026-12-10-mtls-crl/README.md): 48/48 valid measurements, full 200/s delivery, 96,000 successes, zero errors/loss, 240 authentication gates passed and 115,200 handshakes accounted for. The same trusted allowed identity was accepted in disabled controls and rejected when listed in enabled CRLs. Downloaded signatures, list sizes and fingerprints were independently checked. CRL refresh/expiry and multi-issuer behavior remain outside this bounded comparison.
