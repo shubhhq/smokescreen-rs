@@ -141,6 +141,34 @@ def wait_for_ports(matrix):
     return pressure
 
 
+def wait_for_conntrack(matrix, case, implementation):
+    if not matrix["guard_conntrack"]:
+        return None
+    if not sys.platform.startswith("linux"):
+        raise RuntimeError("conntrack headroom control requires Linux counters")
+    legs = 1 if implementation == "direct" else 2
+    reserve = legs * (matrix["requests_per_trial"] + matrix["warmup_requests_per_trial"]) + 4 * case["concurrency"] + 1024
+    started = time.monotonic()
+    announced = False
+    while True:
+        try:
+            count = int(Path("/proc/sys/net/netfilter/nf_conntrack_count").read_text())
+            capacity = int(Path("/proc/sys/net/netfilter/nf_conntrack_max").read_text())
+        except OSError as error:
+            raise RuntimeError("conntrack control requested but counters unavailable") from error
+        if reserve >= capacity:
+            raise RuntimeError("trial flow budget exceeds conntrack capacity")
+        if count + reserve <= capacity:
+            return {"count": count, "capacity": capacity, "reserved_entries": reserve,
+                    "waited_seconds": time.monotonic() - started}
+        if not announced:
+            print(f"COOLDOWN: conntrack {count}/{capacity}; need {reserve} free entries", flush=True)
+            announced = True
+        if time.monotonic() - started >= 180:
+            raise RuntimeError("conntrack headroom did not recover within 180 seconds")
+        time.sleep(1)
+
+
 def trial(case, implementation, repetition, matrix, binaries, out):
     prefix = out / f"{case['id']}-{implementation}-{repetition}"
     origin_log = prefix.with_suffix(".origin.log")
@@ -248,6 +276,7 @@ def main():
     parser.add_argument("--case", action="append", help="limit to case IDs (pilot only)")
     parser.add_argument("--requests", type=int)
     parser.add_argument("--trial-timeout", type=float, default=120)
+    parser.add_argument("--guard-conntrack", action="store_true", help="wait for measured Linux flow-table headroom, without changing kernel limits")
     parser.add_argument("--cooldown", type=float, default=0, help="explicit pause between trials for isolated controls")
     parser.add_argument("--repetitions", type=int)
     args = parser.parse_args()
@@ -256,6 +285,7 @@ def main():
     matrix = json.loads((ROOT / "tools/perf/matrix.json").read_text())
     if not 0 < args.trial_timeout <= 600 or not 0 <= args.cooldown <= 120:
         raise RuntimeError("invalid trial timeout/cooldown")
+    matrix["guard_conntrack"] = args.guard_conntrack
     matrix["trial_timeout_seconds"] = args.trial_timeout
     matrix["cooldown_seconds"] = args.cooldown
     matrix["telemetry"] = "read-only kernel/process snapshots at one-second intervals"
@@ -289,6 +319,7 @@ def main():
                     if data["trials"] and args.cooldown:
                         time.sleep(args.cooldown)
                     pressure = wait_for_ports(matrix)
+                    headroom = wait_for_conntrack(matrix, case, implementation)
                     try:
                         row = trial(case, implementation, repetition, matrix, binaries, out)
                     except Exception as error:
@@ -296,6 +327,7 @@ def main():
                         summarize(data, out)
                         raise
                     row["port_pressure_before"] = pressure
+                    row["conntrack_headroom_before"] = headroom
                     data["trials"].append(row)
                     summarize(data, out)
                     if row["operations_per_second"] is None:

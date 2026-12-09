@@ -30,6 +30,7 @@ def pairs(text):
 def snapshot(pids=None):
     counters = pairs(read("/proc/net/snmp"))
     counters.update(pairs(read("/proc/net/netstat")))
+    conntrack_stat = read("/proc/net/stat/nf_conntrack")
     for name in ("sockstat", "sockstat6"):
         text = read("/proc/net/" + name)
         for line in (text or "").splitlines():
@@ -63,7 +64,7 @@ def snapshot(pids=None):
                 process[key] = value.strip()
         processes[role] = process
     return {"available": bool(counters), "monotonic_seconds": time.monotonic(), "network": counters,
-            "settings": settings, "cpu": cpu, "pressure": pressure, "processes": processes}
+            "settings": settings, "conntrack_stat": conntrack_stat, "cpu": cpu, "pressure": pressure, "processes": processes}
 
 
 class Sampler:

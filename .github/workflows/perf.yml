@@ -8,6 +8,11 @@ on:
         required: true
         type: choice
         options: ['1000', '5000']
+      guard_conntrack:
+        description: Wait for measured Linux conntrack headroom between trials
+        default: false
+        required: true
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -33,8 +38,9 @@ jobs:
         with:
           go-version-file: .compat-upstreams/smokescreen/go.mod
           cache-dependency-path: .compat-upstreams/smokescreen/go.sum
-      - run: python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix --requests "${{ inputs.requests }}"
+      - run: python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix --requests "${{ inputs.requests }}" ${{ inputs.guard_conntrack && '--guard-conntrack' || '' }}
       - run: python3 tools/perf/report.py artifacts/perf/linux-matrix/results.json
+      - run: python3 tools/perf/diagnose.py artifacts/perf/linux-matrix/results.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
