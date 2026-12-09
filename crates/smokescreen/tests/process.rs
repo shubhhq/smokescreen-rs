@@ -226,6 +226,33 @@ async fn sighup_reloads_policy_atomically_and_sigterm_exits_cleanly() {
         2
     );
 
+    // A syntactically valid transport change must reject the entire reload,
+    // including the accompanying change from report back to enforce.
+    let replacement_listener = StdListener::bind("127.0.0.1:0").unwrap();
+    std::fs::write(
+        &process.config,
+        config(
+            replacement_listener.local_addr().unwrap(),
+            process.admin,
+            "enforce",
+        ),
+    )
+    .unwrap();
+    process.signal("-HUP");
+    process.wait_log("reload rejected").await;
+    assert!(
+        request(process.proxy, "http://localhost:1/")
+            .await
+            .starts_with("HTTP/1.1 403")
+    );
+    assert_eq!(
+        metric(
+            &request(process.admin, "/metrics").await,
+            "smokescreen_reported_total"
+        ),
+        3
+    );
+
     process.signal("-TERM");
     let status = timeout(Duration::from_secs(5), async {
         loop {
