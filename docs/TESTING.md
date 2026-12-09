@@ -17,11 +17,11 @@ cargo test -p smokescreen-rs --locked --test mtls --test process --test streamin
 These tests are offline/local-socket tests. TLS tests generate ephemeral certificates and CRLs in a temporary directory; no CA keys are committed. They use the production TLS/ACL implementation with a test-only policy wrapper allowing the test origin on loopback. The shipped application continues to deny private IPs.
 
 - `mtls`: HTTP and CONNECT successes, per-certificate roles, spoofed role headers, missing/untrusted certificates, unknown roles and revoked certificates.
-- `process`: starts the actual CLI; checks config validation, relative YAML paths, admin isolation, counters, SIGHUP reload, preservation after invalid or transport-changing reload and clean SIGTERM. Signal cases run on Unix.
+- `process`: starts the shipped CLI for config validation, relative YAML paths, admin isolation, counters, SIGHUP reload rejection and zero-grace SIGTERM. A child integration-test executable runs the same CLI lifecycle with a loopback-only policy/resolver to verify active CONNECT retention across SIGHUP, fresh-tunnel denial, response completion within nonzero grace, and cancellation at the deadline. Signal cases run on Unix.
 - `streaming`: gates the tail of a 1 MiB chunked upload on origin receipt of its first chunk, and gates the tail of a 4 MiB chunked response on client receipt of its first chunk. Whole-body buffering stalls either gate.
 - `reload`: replaces the real application ACL while a CONNECT tunnel is active; the admitted tunnel remains bidirectional and a fresh tunnel is denied before DNS. This uses the reload API and a loopback-only test policy, not process signals.
 
-The CLI signal suite currently uses zero shutdown grace. Nonzero-grace CLI draining with admitted upstream I/O remains unverified; core tests exercise graceful response completion. A local process harness needs test-only transport injection because the shipped CLI denies loopback/private origins.
+The local process fixture substitutes transport through the shared lifecycle runner; it does not exercise argument parsing or the shipped IP classifier. Existing CLI and policy tests cover those boundaries. No production config flag or environment variable enables private-IP access. Drain tests synchronize on a partially received response and shutdown acknowledgement; one releases the tail within grace, while the other withholds it and checks both client and upstream closure at the deadline.
 - Core socket tests cover header sanitation, malformed targets, mixed DNS answers, pinning/fallback, middleware order/rewrite authorization, idle timeout, tunnel capacity and graceful response completion.
 
 ## Manual smoke test

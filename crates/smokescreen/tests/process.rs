@@ -58,6 +58,13 @@ async fn request(address: SocketAddr, target: &str) -> String {
 }
 impl Process {
     async fn start() -> Self {
+        Self::start_with(None).await
+    }
+    async fn start_with(origin: Option<(u16, u64)>) -> Self {
+        // Port selection and child binding must not overlap other test starts.
+        // CLI listeners use explicit addresses; there is no inherited-socket API.
+        static START: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _starting = START.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
         let proxy = available_address();
@@ -67,9 +74,25 @@ impl Process {
                 break candidate;
             }
         };
-        std::fs::write(&path, config(proxy, admin, "enforce")).unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_smokescreen-rs"))
-            .args(["--config", path.to_str().unwrap()])
+        let mut command = if let Some((port, grace)) = origin {
+            std::fs::write(&path, local_config(proxy, admin, port, grace, true)).unwrap();
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command
+                .args([
+                    "--ignored",
+                    "--exact",
+                    "local_transport_fixture",
+                    "--nocapture",
+                ])
+                .env("SMOKESCREEN_TEST_CONFIG", &path);
+            command
+        } else {
+            std::fs::write(&path, config(proxy, admin, "enforce")).unwrap();
+            let mut command = Command::new(env!("CARGO_BIN_EXE_smokescreen-rs"));
+            command.args(["--config", path.to_str().unwrap()]);
+            command
+        };
+        let mut child = command
             .env("RUST_LOG", "info")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
@@ -307,4 +330,180 @@ fn cli_check_resolves_relative_acl_paths() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+#[path = "../src/runtime.rs"]
+mod runtime;
+
+use egress_proxy_core::{BoxFuture, Decision, Policy, Proxy, RequestContext, Resolver};
+use std::{io, net::IpAddr, sync::Arc};
+
+// Exists only in this integration-test executable, with no production flag or
+// environment escape hatch. Preserve snapshots and the real destination ACL.
+struct LocalPolicy(Arc<dyn Policy>);
+impl Policy for LocalPolicy {
+    fn snapshot(&self) -> Option<Arc<dyn Policy>> {
+        self.0
+            .snapshot()
+            .map(|p| Arc::new(Self(p)) as Arc<dyn Policy>)
+    }
+    fn allows_destination(&self, host: &str, port: u16) -> bool {
+        self.0.allows_destination(host, port)
+    }
+    fn authorize(&self, context: &RequestContext, host: &str, port: u16) -> Decision {
+        self.0.authorize(context, host, port)
+    }
+    fn allows_ip(&self, ip: IpAddr) -> bool {
+        ip == IpAddr::from([127, 0, 0, 1])
+    }
+}
+struct LocalResolver;
+impl Resolver for LocalResolver {
+    fn resolve<'a>(
+        &'a self,
+        host: &'a str,
+        port: u16,
+    ) -> BoxFuture<'a, io::Result<Vec<SocketAddr>>> {
+        Box::pin(async move {
+            assert_eq!(host, "origin.test");
+            Ok(vec![SocketAddr::from(([127, 0, 0, 1], port))])
+        })
+    }
+}
+
+#[tokio::test]
+#[ignore = "child-process entry point, launched explicitly by the process harness"]
+async fn local_transport_fixture() {
+    let path = std::env::var_os("SMOKESCREEN_TEST_CONFIG").expect("fixture config path");
+    runtime::run(path.into(), false, |policy, limits| {
+        Proxy::new(LocalPolicy(policy), limits).with_resolver(LocalResolver)
+    })
+    .await
+    .unwrap();
+}
+
+fn local_config(
+    proxy: SocketAddr,
+    admin: SocketAddr,
+    port: u16,
+    grace: u64,
+    allow: bool,
+) -> String {
+    format!(
+        "listen = \"{proxy}\"\nadmin_listen = \"{admin}\"\nallowed_ports = [{port}]\nshutdown_grace_seconds = {grace}\n[default]\naction = \"enforce\"\nallowed_domains = {:?}\n",
+        if allow { vec!["origin.test"] } else { vec![] }
+    )
+}
+async fn read_headers(stream: &mut TcpStream) -> String {
+    let mut bytes = Vec::new();
+    while !bytes.ends_with(b"\r\n\r\n") {
+        bytes.push(stream.read_u8().await.unwrap());
+        assert!(bytes.len() < 8192);
+    }
+    String::from_utf8(bytes).unwrap()
+}
+#[cfg(unix)]
+impl Process {
+    async fn exit_cleanly(&mut self) {
+        timeout(Duration::from_secs(3), async {
+            loop {
+                if let Some(status) = self.child.try_wait().unwrap() {
+                    assert!(status.success());
+                    return;
+                }
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("process failed to exit within deadline");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn sighup_preserves_admitted_connect_and_denies_fresh_tunnel() {
+    timeout(Duration::from_secs(10), async {
+        let origin = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = origin.local_addr().unwrap().port();
+        let mut process = Process::start_with(Some((port, 1))).await;
+        let mut tunnel = TcpStream::connect(process.proxy).await.unwrap();
+        tunnel.write_all(format!("CONNECT origin.test:{port} HTTP/1.1\r\nHost: origin.test:{port}\r\n\r\n").as_bytes()).await.unwrap();
+        let (mut upstream, _) = origin.accept().await.unwrap();
+        assert!(read_headers(&mut tunnel).await.starts_with("HTTP/1.1 200"));
+        for payload in [b"live", b"kept"] {
+            tunnel.write_all(payload).await.unwrap();
+            let mut received = [0; 4];
+            upstream.read_exact(&mut received).await.unwrap();
+            assert_eq!(&received, payload);
+            upstream.write_all(payload).await.unwrap();
+            tunnel.read_exact(&mut received).await.unwrap();
+            assert_eq!(&received, payload);
+            if payload == b"live" {
+                std::fs::write(&process.config, local_config(process.proxy, process.admin, port, 1, false)).unwrap();
+                process.signal("-HUP");
+                process.wait_log("policy reloaded").await;
+                let mut fresh = TcpStream::connect(process.proxy).await.unwrap();
+                fresh.write_all(format!("CONNECT origin.test:{port} HTTP/1.1\r\nHost: origin.test:{port}\r\n\r\n").as_bytes()).await.unwrap();
+                assert!(read_headers(&mut fresh).await.starts_with("HTTP/1.1 403"));
+                assert_eq!(metric(&request(process.admin, "/metrics").await, "smokescreen_denied_total"), 1);
+            }
+        }
+        drop(tunnel);
+        drop(upstream);
+        process.signal("-TERM");
+        process.exit_cleanly().await;
+    }).await.expect("SIGHUP tunnel retention stalled");
+}
+
+#[cfg(unix)]
+async fn drain_response(finish: bool) {
+    timeout(Duration::from_secs(12), async {
+        let origin = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = origin.local_addr().unwrap().port();
+        let grace = if finish { 5 } else { 1 };
+        let mut process = Process::start_with(Some((port, grace))).await;
+        let mut client = TcpStream::connect(process.proxy).await.unwrap();
+        client.write_all(format!("GET http://origin.test:{port}/ HTTP/1.1\r\nHost: origin.test:{port}\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
+        let (mut upstream, _) = origin.accept().await.unwrap();
+        assert!(read_headers(&mut upstream).await.starts_with("GET / HTTP/1.1"));
+        upstream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\nhead").await.unwrap();
+        assert!(read_headers(&mut client).await.starts_with("HTTP/1.1 200"));
+        let mut head = [0; 4];
+        client.read_exact(&mut head).await.unwrap();
+        assert_eq!(&head, b"head");
+        let started = std::time::Instant::now();
+        process.signal("-TERM");
+        process.wait_log("shutdown requested").await;
+        let mut byte = [0];
+        assert!(timeout(Duration::from_millis(100), client.read(&mut byte)).await.is_err(), "active response closed before grace");
+        assert!(process.child.try_wait().unwrap().is_none());
+        if finish {
+            upstream.write_all(b"tail").await.unwrap();
+        }
+        let mut remaining = Vec::new();
+        let result = timeout(Duration::from_secs(3), client.read_to_end(&mut remaining)).await.expect("response outlived shutdown deadline");
+        if finish {
+            result.unwrap();
+            assert_eq!(&remaining, b"tail");
+        } else {
+            if let Err(error) = result { assert_eq!(error.kind(), io::ErrorKind::ConnectionReset); }
+            assert!(remaining.is_empty());
+            assert!(started.elapsed() >= Duration::from_secs(grace));
+        }
+        process.exit_cleanly().await;
+        assert!(started.elapsed() < Duration::from_secs(4), "drain ignored completion or deadline");
+        if !finish {
+            assert_eq!(timeout(Duration::from_secs(1), upstream.read(&mut byte)).await.unwrap().unwrap(), 0, "cancelled upstream remained open");
+        }
+    }).await.expect("SIGTERM drain stalled");
+}
+#[cfg(unix)]
+#[tokio::test]
+async fn sigterm_allows_active_response_to_complete_within_grace() {
+    drain_response(true).await;
+}
+#[cfg(unix)]
+#[tokio::test]
+async fn sigterm_cancels_unfinished_response_at_grace_deadline() {
+    drain_response(false).await;
 }
