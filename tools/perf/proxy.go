@@ -93,6 +93,11 @@ func main() {
 		if err := config.SetupTls(filepath.Join(tlsDirectory, "server.pem"), filepath.Join(tlsDirectory, "server.key"), []string{filepath.Join(tlsDirectory, "ca.pem")}); err != nil {
 			panic(err)
 		}
+		if path := os.Getenv("PERF_MTLS_CRL"); path != "" {
+			if err := config.SetupCrls([]string{path}); err != nil {
+				panic(err)
+			}
+		}
 		config.TlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
 		config.TlsConfig.MinVersion = tls.VersionTLS13
 		config.TlsConfig.MaxVersion = tls.VersionTLS13

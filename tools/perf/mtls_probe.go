@@ -24,7 +24,12 @@ func probeMTLS(target, originPort, mode string, responseBytes int, directory str
 		return nil, fmt.Errorf("invalid benchmark CA")
 	}
 	outcomes := map[string]any{}
-	for _, identity := range []string{"payments", "other", "none", "untrusted"} {
+	identities := []string{"payments", "other", "none", "untrusted"}
+	crlMode := os.Getenv("PERF_PROBE_CRL")
+	if crlMode != "" {
+		identities = append(identities, "revoked")
+	}
+	for _, identity := range identities {
 		config := &tls.Config{RootCAs: roots, ServerName: "localhost", MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13, CurvePreferences: []tls.CurveID{tls.X25519}, NextProtos: []string{"http/1.1"}, SessionTicketsDisabled: true}
 		if identity != "none" {
 			certificate, err := tls.LoadX509KeyPair(filepath.Join(directory, identity+".pem"), filepath.Join(directory, identity+".key"))
@@ -55,7 +60,7 @@ func probeMTLS(target, originPort, mode string, responseBytes int, directory str
 				response, err = http.ReadResponse(bufio.NewReader(stream), nil)
 			}
 		}
-		reject := identity == "none" || identity == "untrusted"
+		reject := identity == "none" || identity == "untrusted" || (identity == "revoked" && crlMode == "enabled")
 		if reject {
 			stream.Close()
 			if err == nil {
@@ -83,7 +88,7 @@ func probeMTLS(target, originPort, mode string, responseBytes int, directory str
 			stream.Close()
 			return nil, fmt.Errorf("%s expected %d, got %d", identity, expected, response.StatusCode)
 		}
-		if identity == "payments" {
+		if identity == "payments" || identity == "revoked" {
 			if mode == "echo" {
 				_, err = stream.Write([]byte("mtls-probe"))
 				payload := make([]byte, 10)

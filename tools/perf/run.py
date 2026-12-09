@@ -34,7 +34,7 @@ def info(args):
 
 
 def clean_env():
-    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body")}
+    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body", "perf_mtls_crl", "perf_probe_crl")}
 
 
 def reap(process, stop=False, timeout_seconds=10):
@@ -207,6 +207,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
     domains_json = json.dumps(policy_domains(case))
     open_loop = matrix.get("kind") == "open-loop"
     mtls = case.get("inbound_transport", "plain") == "mtls"
+    crl_entries = case.get("client_crl_entries", 0)
     tls_directory = out / "tls"
     try:
         origin_output = origin_log.open("w"); handles.append(origin_output)
@@ -224,6 +225,10 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["proxy_workers"]), GOMAXPROCS=str(matrix["proxy_workers"]))
             if mtls:
                 env["PERF_MTLS_DIR"] = str(tls_directory)
+                if crl_entries:
+                    crl_path = tls_directory / f"clients-{crl_entries}.crl"
+                    env["PERF_MTLS_CRL"] = str(crl_path)
+                    metrics["client_crl_sha256"] = hashlib.sha256(crl_path.read_bytes()).hexdigest()
             if implementation == "go":
                 args = [str(binaries["go"]), "127.0.0.1:0", port, case["upstream_pool"], case["logging"], str(domains_path)]
             else:
@@ -231,6 +236,9 @@ def trial(case, implementation, repetition, matrix, binaries, out):
                 config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\nallowed_domains = {domains_json}\n')
                 if mtls:
                     config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\n[services.payments]\naction = "enforce"\nallowed_domains = {domains_json}\n[tls]\ncertificate = "{tls_directory / "server.pem"}"\nkey = "{tls_directory / "server.key"}"\nclient_ca = "{tls_directory / "ca.pem"}"\n')
+                if crl_entries:
+                    with config.open("a") as output:
+                        output.write(f'client_crl = "{crl_path}"\n')
                 env["RUST_LOG"] = "info" if case["logging"] == "info" else "error,perf_proxy::runtime=info"
                 args = [str(binaries["rust"]), str(config)]
             startup_started = time.monotonic()
@@ -370,6 +378,9 @@ def main():
             if args.trial_timeout < seconds + warmup + 22:
                 raise RuntimeError("trial deadline must allow warmup, measurement and bounded in-flight draining")
     for case in matrix["cases"]:
+        entries = case.get("client_crl_entries", 0)
+        if type(entries) is not int or entries not in (0, 1, 1000, 10000) or (entries and case.get("inbound_transport") != "mtls"):
+            raise RuntimeError("client_crl_entries must be 0/1/1000/10000 and require inbound mTLS")
         if case.get("inbound_transport", "plain") not in ("plain", "mtls") or (case.get("inbound_transport") == "mtls" and case["direct_baseline"]):
             raise RuntimeError("mTLS must terminate at the proxy; direct TLS origins are outside this profile")
     if not 0 < args.trial_timeout <= 600 or not 0 <= args.cooldown <= 120:
@@ -400,8 +411,11 @@ def main():
         binaries = build(upstream, goproxy, Path(temp))
         if any(case.get("inbound_transport") == "mtls" for case in matrix["cases"]):
             command([str(binaries["go"]), "certs", str(out / "tls")])
-            data["tls_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.der") if not path.name.endswith(".key.der")}
+            data["tls_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.der") if not path.name.endswith((".key.der", ".crl.der"))}
+            data["crl_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.crl*")}
             data["tls_profile"] = {"version": "TLS1.3", "cipher": "TLS_AES_128_GCM_SHA256", "key_exchange": "X25519", "certificates": "ECDSA P-256; one generated CA; client CN payments", "resumption": "disabled on client and both servers", "alpn": "http/1.1", "preflight": "every mTLS trial: allowed payments, denied other with spoofed role header, rejected missing/untrusted certificate"}
+        if any("client_crl_entries" in case for case in matrix["cases"]):
+            data["crl_profile"] = {"entries": sorted({case.get("client_crl_entries", 0) for case in matrix["cases"]}), "verification": "native Go SetupCrls/VerifyConnection and Rust WebPkiClientVerifier", "loading": "once at startup; periodic reload not measured", "freshness": "fresh signed CRLs valid for twelve hours; expiration behavior not measured", "probe": "same trusted client CN payments, serial 6: accepted when CRL is disabled, rejected before HTTP when enabled"}
         data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
         for case in matrix["cases"]:
             for repetition in range(matrix["repetitions"]):
