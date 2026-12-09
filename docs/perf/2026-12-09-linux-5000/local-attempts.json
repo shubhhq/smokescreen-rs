@@ -1,0 +1,105 @@
+[
+  {
+    "attempt": "2026-12-09-matrix",
+    "source": {
+      "rust_commit": "675ec475cdea3dec9340e1f5b51d73796bd44efa",
+      "rust_dirty": false,
+      "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+      "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+    },
+    "started_utc": "2026-12-09T14:16:44.529985+00:00",
+    "finished_utc": null,
+    "completed_trial_rows": 8,
+    "operation_errors": 0,
+    "failed_trial": {
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 2,
+      "error": "Unexpected HTTP 502 during fresh-connection trial. Attempt aborted; preceding trials are incomplete and excluded from final comparison."
+    },
+    "environment": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "logical_cpus": 10,
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+      "go": "go version go1.26.5 darwin/arm64",
+      "file_descriptor_limit": [
+        1048575,
+        9223372036854775807
+      ],
+      "hardware": "Mac16,10\n10\n17179869184",
+      "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131"
+    },
+    "failed_sample_files": []
+  },
+  {
+    "attempt": "2026-12-09-matrix-v2",
+    "source": {
+      "rust_commit": "42d1a2eea17743de41abb7ed790f7bba629d17f0",
+      "rust_dirty": false,
+      "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+      "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+    },
+    "started_utc": "2026-12-09T14:20:16.586381+00:00",
+    "finished_utc": null,
+    "completed_trial_rows": 27,
+    "operation_errors": 0,
+    "failed_trial": {
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "go",
+      "repetition": 0,
+      "error": "driver correctness failure: benchmark error: Err(Elapsed(()))\nbenchmark error: Err(Elapsed(()))\nbenchmark error: Err(Elapsed(()))\nbenchmark error: Err(Elapsed(()))\nbenchmark error: Err(Elapsed(()))\nError: \"benchmark correctness errors\"\n"
+    },
+    "environment": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "logical_cpus": 10,
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+      "go": "go version go1.26.5 darwin/arm64",
+      "file_descriptor_limit": [
+        1048575,
+        9223372036854775807
+      ],
+      "hardware": "Mac16,10\n10\n17179869184",
+      "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131"
+    },
+    "failed_sample_files": [
+      "2026-12-09-matrix-v2/http-fresh-1m-c8-go-0.failed.json"
+    ]
+  },
+  {
+    "attempt": "2026-12-09-matrix-v3",
+    "source": {
+      "rust_commit": "b89c2dabde85b97887f9b96d40c3fe9e523d3c2f",
+      "rust_dirty": false,
+      "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+      "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+    },
+    "started_utc": "2026-12-09T14:24:18.649966+00:00",
+    "finished_utc": null,
+    "completed_trial_rows": 35,
+    "operation_errors": 3,
+    "failed_trial": {
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "rust",
+      "repetition": 2,
+      "error": "Expecting value: line 1 column 1 (char 0)"
+    },
+    "environment": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "logical_cpus": 10,
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+      "go": "go version go1.26.5 darwin/arm64",
+      "file_descriptor_limit": [
+        1048575,
+        9223372036854775807
+      ],
+      "hardware": "Mac16,10\n10\n17179869184",
+      "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131"
+    },
+    "failed_sample_files": [
+      "2026-12-09-matrix-v3/http-fresh-1m-c8-go-0.failed.json"
+    ]
+  }
+]

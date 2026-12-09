@@ -1,0 +1,5459 @@
+{
+  "started_utc": "2026-12-09T14:38:44.103670+00:00",
+  "matrix": {
+    "version": 1,
+    "kind": "local-closed-loop-screening",
+    "requests_per_trial": 1000,
+    "warmup_requests_per_trial": 200,
+    "repetitions": 3,
+    "proxy_workers": 4,
+    "driver_workers": 2,
+    "origin_workers": 2,
+    "cases": [
+      {
+        "id": "http-fresh-1k-c1",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 0,
+        "concurrency": 1,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-fresh-1k-c32",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 0,
+        "concurrency": 32,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-fresh-64k-c32",
+        "mode": "http",
+        "response_bytes": 65536,
+        "upload_bytes": 0,
+        "concurrency": 32,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-fresh-1m-c8",
+        "mode": "http",
+        "response_bytes": 1048576,
+        "upload_bytes": 0,
+        "concurrency": 8,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-reuse-1k-c32",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 0,
+        "concurrency": 32,
+        "reuse": true,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-reuse-native-pool-1k-c32",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 0,
+        "concurrency": 32,
+        "reuse": true,
+        "upstream_pool": "native",
+        "logging": "off",
+        "direct_baseline": false
+      },
+      {
+        "id": "http-upload-64k-c16",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 65536,
+        "concurrency": 16,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "http-info-logging-1k-c16",
+        "mode": "http",
+        "response_bytes": 1024,
+        "upload_bytes": 0,
+        "concurrency": 16,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "info",
+        "direct_baseline": false
+      },
+      {
+        "id": "connect-fresh-1k-c1",
+        "mode": "echo",
+        "response_bytes": 0,
+        "upload_bytes": 1024,
+        "concurrency": 1,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "connect-fresh-64k-c32",
+        "mode": "echo",
+        "response_bytes": 0,
+        "upload_bytes": 65536,
+        "concurrency": 32,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "connect-reuse-1k-c32",
+        "mode": "echo",
+        "response_bytes": 0,
+        "upload_bytes": 1024,
+        "concurrency": 32,
+        "reuse": true,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": true
+      },
+      {
+        "id": "acl-deny-http-c32",
+        "mode": "deny",
+        "response_bytes": 0,
+        "upload_bytes": 0,
+        "concurrency": 32,
+        "reuse": false,
+        "upstream_pool": "matched",
+        "logging": "off",
+        "direct_baseline": false
+      }
+    ]
+  },
+  "source": {
+    "rust_commit": "822bd676a547533653c84253d5ed832148fe39dd",
+    "rust_dirty": false,
+    "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+    "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "logical_cpus": 2,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "go": "go version go1.26.0 linux/amd64",
+    "file_descriptor_limit": [
+      65536,
+      65536
+    ],
+    "hardware": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 57 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  2\nOn-line CPU(s) list:                     0,1\nVendor ID:                               GenuineIntel\nModel name:                              INTEL(R) XEON(R) PLATINUM 8573C\nCPU family:                              6\nModel:                                   207\nThread(s) per core:                      2\nCore(s) per socket:                      1\nSocket(s):                               1\nStepping:                                2\nCPU(s) scaling MHz:                      135%\nCPU max MHz:                             2300.0000\nCPU min MHz:                             800.0000\nBogoMIPS:                                4599.99\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch tpr_shadow ept vpid fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves vnmi avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid fsrm arch_capabilities\nVirtualization:                          VT-x\nHypervisor vendor:                       Microsoft\nVirtualization type:                     full\nL1d cache:                               48 KiB (1 instance)\nL1i cache:                               32 KiB (1 instance)\nL2 cache:                                2 MiB (1 instance)\nL3 cache:                                260 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0,1\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Mitigation; Aligned branch/return thunks\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Vulnerable\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Retpoline\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown\nVulnerability Vmscape:                   Not affected"
+  },
+  "trials": [
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.387228377,
+      "operations_per_second": 2582.4553658679824,
+      "payload_mib_per_second": 2.5219290682304516,
+      "p50_us": 373.071,
+      "p95_us": 460.822,
+      "p99_us": 824.734,
+      "max_us": 1029.595,
+      "driver_lifetime_seconds": 0.4821992179999768,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.029047999999999997,
+        "system_seconds": 0.06934,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.271302,
+        "system_seconds": 0.21725799999999998,
+        "peak_rss_mib": 19.140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.029397,
+        "system_seconds": 0.071729,
+        "peak_rss_mib": 3.27734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.078839239,
+      "operations_per_second": 12684.039225695722,
+      "payload_mib_per_second": 12.386757056343479,
+      "p50_us": 76.153,
+      "p95_us": 90.689,
+      "p99_us": 105.68,
+      "max_us": 1216.49,
+      "driver_lifetime_seconds": 0.09648183100000551,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013913,
+        "system_seconds": 0.047091999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.017138,
+        "system_seconds": 0.047382,
+        "peak_rss_mib": 3.26953125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.185209515,
+      "operations_per_second": 5399.290635796979,
+      "payload_mib_per_second": 5.272744761520487,
+      "p50_us": 184.344,
+      "p95_us": 218.4,
+      "p99_us": 233.739,
+      "max_us": 369.516,
+      "driver_lifetime_seconds": 0.22409179199999585,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.020402,
+        "system_seconds": 0.043865999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.06658,
+        "system_seconds": 0.09889099999999999,
+        "peak_rss_mib": 6.18359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.02411,
+        "system_seconds": 0.047015999999999995,
+        "peak_rss_mib": 3.23046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.388804612,
+      "operations_per_second": 2571.985951648125,
+      "payload_mib_per_second": 2.511705030906372,
+      "p50_us": 373.816,
+      "p95_us": 495.96,
+      "p99_us": 781.315,
+      "max_us": 1772.525,
+      "driver_lifetime_seconds": 0.47306692399999406,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.033762,
+        "system_seconds": 0.062078999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.254997,
+        "system_seconds": 0.207776,
+        "peak_rss_mib": 19.12109375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.027378,
+        "system_seconds": 0.071868,
+        "peak_rss_mib": 3.29296875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.18690382,
+      "operations_per_second": 5350.345434352278,
+      "payload_mib_per_second": 5.2249467132346465,
+      "p50_us": 185.564,
+      "p95_us": 218.405,
+      "p99_us": 242.73,
+      "max_us": 258.579,
+      "driver_lifetime_seconds": 0.22574918499998375,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.020338,
+        "system_seconds": 0.045519,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.070292,
+        "system_seconds": 0.09707099999999999,
+        "peak_rss_mib": 6.2109375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.030222,
+        "system_seconds": 0.041777999999999996,
+        "peak_rss_mib": 3.26953125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.074908399,
+      "operations_per_second": 13349.637869045899,
+      "payload_mib_per_second": 13.036755731490135,
+      "p50_us": 73.881,
+      "p95_us": 86.348,
+      "p99_us": 102.802,
+      "max_us": 131.201,
+      "driver_lifetime_seconds": 0.09265690500001256,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.020694999999999998,
+        "system_seconds": 0.039210999999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.015721,
+        "system_seconds": 0.047163,
+        "peak_rss_mib": 3.1796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.077444605,
+      "operations_per_second": 12912.455296272736,
+      "payload_mib_per_second": 12.609819625266343,
+      "p50_us": 76.081,
+      "p95_us": 90.619,
+      "p99_us": 105.728,
+      "max_us": 117.402,
+      "driver_lifetime_seconds": 0.09520813099999259,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013172,
+        "system_seconds": 0.045006,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.018702,
+        "system_seconds": 0.04582,
+        "peak_rss_mib": 3.26171875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.388919667,
+      "operations_per_second": 2571.225075125861,
+      "payload_mib_per_second": 2.510961987427599,
+      "p50_us": 376.242,
+      "p95_us": 458.88,
+      "p99_us": 834.416,
+      "max_us": 1894.401,
+      "driver_lifetime_seconds": 0.47438845199999946,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.027059,
+        "system_seconds": 0.069731,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.249334,
+        "system_seconds": 0.22386999999999999,
+        "peak_rss_mib": 18.87890625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.035704,
+        "system_seconds": 0.063375,
+        "peak_rss_mib": 3.34765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.187723498,
+      "operations_per_second": 5326.98362567269,
+      "payload_mib_per_second": 5.202132446945987,
+      "p50_us": 186.719,
+      "p95_us": 219.724,
+      "p99_us": 238,
+      "max_us": 264.608,
+      "driver_lifetime_seconds": 0.22605137799999397,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.017719,
+        "system_seconds": 0.050205,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.058338999999999995,
+        "system_seconds": 0.112436,
+        "peak_rss_mib": 6.16015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.024981,
+        "system_seconds": 0.047692,
+        "peak_rss_mib": 3.21484375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.19566844,
+      "operations_per_second": 5110.686220015859,
+      "payload_mib_per_second": 4.990904511734238,
+      "p50_us": 5822.341,
+      "p95_us": 9937.25,
+      "p99_us": 11645.127,
+      "max_us": 19475.231,
+      "driver_lifetime_seconds": 0.23982232999998132,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.021939999999999998,
+        "system_seconds": 0.048649,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.20543899999999998,
+        "system_seconds": 0.12864899999999999,
+        "peak_rss_mib": 20.3203125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.019666,
+        "system_seconds": 0.040367,
+        "peak_rss_mib": 4.23046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.043471451,
+      "operations_per_second": 23003.602985324782,
+      "payload_mib_per_second": 22.464456040356232,
+      "p50_us": 1327.902,
+      "p95_us": 1978.391,
+      "p99_us": 2305.226,
+      "max_us": 3561.993,
+      "driver_lifetime_seconds": 0.05501125999998635,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.010511,
+        "system_seconds": 0.046823,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.014022999999999999,
+        "system_seconds": 0.034054999999999995,
+        "peak_rss_mib": 4.359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.100625232,
+      "operations_per_second": 9937.865286114322,
+      "payload_mib_per_second": 9.704946568471017,
+      "p50_us": 3097.441,
+      "p95_us": 4522.533,
+      "p99_us": 5319.694,
+      "max_us": 6189.756,
+      "driver_lifetime_seconds": 0.12369669800000338,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.010473999999999999,
+        "system_seconds": 0.047612999999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.029488,
+        "system_seconds": 0.08409699999999999,
+        "peak_rss_mib": 10.6015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.01312,
+        "system_seconds": 0.044406999999999995,
+        "peak_rss_mib": 4.4375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.200119031,
+      "operations_per_second": 4997.025994993949,
+      "payload_mib_per_second": 4.879908198236278,
+      "p50_us": 5983.464,
+      "p95_us": 10979.866,
+      "p99_us": 14088.703,
+      "max_us": 20485.508,
+      "driver_lifetime_seconds": 0.2456435919999933,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.010053,
+        "system_seconds": 0.062332,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.22208999999999998,
+        "system_seconds": 0.127496,
+        "peak_rss_mib": 21.01171875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.010072,
+        "system_seconds": 0.048527999999999995,
+        "peak_rss_mib": 4.3828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.08839254,
+      "operations_per_second": 11313.171903420809,
+      "payload_mib_per_second": 11.048019436934384,
+      "p50_us": 2755.163,
+      "p95_us": 3745.906,
+      "p99_us": 4234.598,
+      "max_us": 5815.659,
+      "driver_lifetime_seconds": 0.1105633009999849,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013408999999999999,
+        "system_seconds": 0.044698999999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.046133999999999994,
+        "system_seconds": 0.06590599999999999,
+        "peak_rss_mib": 9.796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013741999999999999,
+        "system_seconds": 0.030656,
+        "peak_rss_mib": 4.44921875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.043434241,
+      "operations_per_second": 23023.310111485545,
+      "payload_mib_per_second": 22.483701280747603,
+      "p50_us": 1315.403,
+      "p95_us": 1981.281,
+      "p99_us": 2334.041,
+      "max_us": 3268.626,
+      "driver_lifetime_seconds": 0.05498698299999205,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.011589,
+        "system_seconds": 0.045391999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.007083,
+        "system_seconds": 0.042501,
+        "peak_rss_mib": 4.328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.042743198,
+      "operations_per_second": 23395.53535512247,
+      "payload_mib_per_second": 22.847202495236786,
+      "p50_us": 1290.24,
+      "p95_us": 1955.676,
+      "p99_us": 2306.506,
+      "max_us": 3443.262,
+      "driver_lifetime_seconds": 0.053340194999975665,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.006892,
+        "system_seconds": 0.05022,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.009947,
+        "system_seconds": 0.037798,
+        "peak_rss_mib": 4.3125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.189611125,
+      "operations_per_second": 5273.952148113673,
+      "payload_mib_per_second": 5.150343894642258,
+      "p50_us": 5590.083,
+      "p95_us": 10081.012,
+      "p99_us": 12190.411,
+      "max_us": 15515.671,
+      "driver_lifetime_seconds": 0.2362949790000073,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.017186,
+        "system_seconds": 0.052464,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.22638,
+        "system_seconds": 0.112206,
+        "peak_rss_mib": 20.97265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.020711,
+        "system_seconds": 0.036549,
+        "peak_rss_mib": 4.40234375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.09396385,
+      "operations_per_second": 10642.390664069213,
+      "payload_mib_per_second": 10.39295963288009,
+      "p50_us": 2867.659,
+      "p95_us": 4283.291,
+      "p99_us": 4815.895,
+      "max_us": 6934.565,
+      "driver_lifetime_seconds": 0.11530539200001044,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.011283,
+        "system_seconds": 0.046074,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.026400999999999997,
+        "system_seconds": 0.085298,
+        "peak_rss_mib": 9.796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.012444,
+        "system_seconds": 0.041483,
+        "peak_rss_mib": 4.38671875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.418923755,
+      "operations_per_second": 2387.0692174044893,
+      "payload_mib_per_second": 149.19182608778058,
+      "p50_us": 12118.108,
+      "p95_us": 23612.864,
+      "p99_us": 28275.019,
+      "max_us": 35132.526,
+      "driver_lifetime_seconds": 0.4931776249999871,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.095429,
+        "system_seconds": 0.084932,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.27308499999999997,
+        "system_seconds": 0.197228,
+        "peak_rss_mib": 21.08984375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.027346,
+        "system_seconds": 0.07191199999999999,
+        "peak_rss_mib": 4.18359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.093123485,
+      "operations_per_second": 10738.429731232674,
+      "payload_mib_per_second": 671.1518582020421,
+      "p50_us": 2906.468,
+      "p95_us": 4114.338,
+      "p99_us": 4642.747,
+      "max_us": 7607.402,
+      "driver_lifetime_seconds": 0.11408935700001166,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.103507,
+        "system_seconds": 0.052694,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.009086,
+        "system_seconds": 0.060196,
+        "peak_rss_mib": 4.33203125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.167940783,
+      "operations_per_second": 5954.479800180519,
+      "payload_mib_per_second": 372.15498751128246,
+      "p50_us": 5094.437,
+      "p95_us": 7878.434,
+      "p99_us": 9360.476,
+      "max_us": 11438.561,
+      "driver_lifetime_seconds": 0.20485626499998943,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.090152,
+        "system_seconds": 0.062554,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.065162,
+        "system_seconds": 0.11010199999999999,
+        "peak_rss_mib": 10.6875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.01089,
+        "system_seconds": 0.063364,
+        "peak_rss_mib": 4.359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.260492148,
+      "operations_per_second": 3838.8873049639874,
+      "payload_mib_per_second": 239.9304565602492,
+      "p50_us": 7873.32,
+      "p95_us": 13141.28,
+      "p99_us": 15201.266,
+      "max_us": 19445.725,
+      "driver_lifetime_seconds": 0.31756500599999526,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.092787,
+        "system_seconds": 0.070893,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21525,
+        "system_seconds": 0.167856,
+        "peak_rss_mib": 23.48046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.018615,
+        "system_seconds": 0.060743,
+        "peak_rss_mib": 4.25390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.165586254,
+      "operations_per_second": 6039.148636093912,
+      "payload_mib_per_second": 377.4467897558695,
+      "p50_us": 5095.714,
+      "p95_us": 7410.735,
+      "p99_us": 8812.04,
+      "max_us": 11665.632,
+      "driver_lifetime_seconds": 0.20466736200000923,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.09706999999999999,
+        "system_seconds": 0.054908,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.059326,
+        "system_seconds": 0.118652,
+        "peak_rss_mib": 10.33984375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.008492999999999999,
+        "system_seconds": 0.064759,
+        "peak_rss_mib": 4.1328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.093115332,
+      "operations_per_second": 10739.369967558083,
+      "payload_mib_per_second": 671.2106229723802,
+      "p50_us": 2893.432,
+      "p95_us": 4209.345,
+      "p99_us": 5093.926,
+      "max_us": 5533.107,
+      "driver_lifetime_seconds": 0.11455922999999757,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.09673,
+        "system_seconds": 0.058623999999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.014981999999999999,
+        "system_seconds": 0.05672,
+        "peak_rss_mib": 4.3203125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.092686588,
+      "operations_per_second": 10789.047494120725,
+      "payload_mib_per_second": 674.3154683825453,
+      "p50_us": 2860.864,
+      "p95_us": 4200.305,
+      "p99_us": 4752.258,
+      "max_us": 5713.65,
+      "driver_lifetime_seconds": 0.11278584699999783,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.092707,
+        "system_seconds": 0.060839,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.01487,
+        "system_seconds": 0.055233,
+        "peak_rss_mib": 4.52734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.263961447,
+      "operations_per_second": 3788.432028105983,
+      "payload_mib_per_second": 236.77700175662395,
+      "p50_us": 8100.62,
+      "p95_us": 13257.308,
+      "p99_us": 14843.929,
+      "max_us": 18408.549,
+      "driver_lifetime_seconds": 0.3188250769999854,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.10413199999999999,
+        "system_seconds": 0.060495,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.235759,
+        "system_seconds": 0.15112799999999998,
+        "peak_rss_mib": 21.0703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.021589999999999998,
+        "system_seconds": 0.057574,
+        "peak_rss_mib": 4.36328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.161265079,
+      "operations_per_second": 6200.970515135517,
+      "payload_mib_per_second": 387.56065719596984,
+      "p50_us": 4926.059,
+      "p95_us": 7354.615,
+      "p99_us": 9274.765,
+      "max_us": 14219.317,
+      "driver_lifetime_seconds": 0.19851359999998408,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.09804,
+        "system_seconds": 0.054358,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.055569,
+        "system_seconds": 0.12143,
+        "peak_rss_mib": 10.3828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013770999999999999,
+        "system_seconds": 0.05115,
+        "peak_rss_mib": 4.4765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.2536999149999999,
+      "operations_per_second": 797.6390426731425,
+      "payload_mib_per_second": 797.6390426731425,
+      "p50_us": 9933.756,
+      "p95_us": 13724.584,
+      "p99_us": 15631.749,
+      "max_us": 22607.441,
+      "driver_lifetime_seconds": 1.5103502100000128,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.5395210000000001,
+        "system_seconds": 0.30391199999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.298048,
+        "system_seconds": 0.605304,
+        "peak_rss_mib": 19.91015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.023469,
+        "system_seconds": 0.23193,
+        "peak_rss_mib": 4.69140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.912735341,
+      "operations_per_second": 1095.6078449908516,
+      "payload_mib_per_second": 1095.6078449908516,
+      "p50_us": 7262.571,
+      "p95_us": 8796.536,
+      "p99_us": 9627.277,
+      "max_us": 10537.878,
+      "driver_lifetime_seconds": 1.0975805869999817,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.638498,
+        "system_seconds": 0.309751,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.027801,
+        "system_seconds": 0.200171,
+        "peak_rss_mib": 4.66015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.113223342,
+      "operations_per_second": 898.2923392563933,
+      "payload_mib_per_second": 898.2923392563933,
+      "p50_us": 8684.668,
+      "p95_us": 12399.229,
+      "p99_us": 14323.406,
+      "max_us": 18699.386,
+      "driver_lifetime_seconds": 1.3436673929999756,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.443601,
+        "system_seconds": 0.303046,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.12321499999999999,
+        "system_seconds": 0.549818,
+        "peak_rss_mib": 13.515625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.036704,
+        "system_seconds": 0.20974099999999998,
+        "peak_rss_mib": 4.7578125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.280859069,
+      "operations_per_second": 780.7260175631392,
+      "payload_mib_per_second": 780.7260175631392,
+      "p50_us": 10101.558,
+      "p95_us": 13722.431,
+      "p99_us": 15286.552,
+      "max_us": 21721.841,
+      "driver_lifetime_seconds": 1.541511531999987,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.6016089999999998,
+        "system_seconds": 0.305946,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.327926,
+        "system_seconds": 0.580534,
+        "peak_rss_mib": 19.39453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.027750999999999998,
+        "system_seconds": 0.225483,
+        "peak_rss_mib": 4.80859375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.123272388,
+      "operations_per_second": 890.2560150886573,
+      "payload_mib_per_second": 890.2560150886573,
+      "p50_us": 8780.598,
+      "p95_us": 12584.51,
+      "p99_us": 14862.572,
+      "max_us": 17280.347,
+      "driver_lifetime_seconds": 1.3563574249999988,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.489346,
+        "system_seconds": 0.263738,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.105268,
+        "system_seconds": 0.581427,
+        "peak_rss_mib": 12.9921875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013175,
+        "system_seconds": 0.235952,
+        "peak_rss_mib": 4.70703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.917101584,
+      "operations_per_second": 1090.391748794537,
+      "payload_mib_per_second": 1090.391748794537,
+      "p50_us": 7345.54,
+      "p95_us": 8902.869,
+      "p99_us": 9759.839,
+      "max_us": 10857.659,
+      "driver_lifetime_seconds": 1.1023316460000103,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.66028,
+        "system_seconds": 0.300824,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.022369999999999998,
+        "system_seconds": 0.204315,
+        "peak_rss_mib": 4.66796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.927311178,
+      "operations_per_second": 1078.38665566048,
+      "payload_mib_per_second": 1078.38665566048,
+      "p50_us": 7359.569,
+      "p95_us": 8984.251,
+      "p99_us": 9574.835,
+      "max_us": 10321.306,
+      "driver_lifetime_seconds": 1.117257158000001,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.675957,
+        "system_seconds": 0.30921299999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.031574,
+        "system_seconds": 0.19996799999999998,
+        "peak_rss_mib": 4.88671875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.273741057,
+      "operations_per_second": 785.0889272229842,
+      "payload_mib_per_second": 785.0889272229842,
+      "p50_us": 9978.13,
+      "p95_us": 14207.681,
+      "p99_us": 16097.87,
+      "max_us": 18903.356,
+      "driver_lifetime_seconds": 1.5317585409999879,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.5420129999999999,
+        "system_seconds": 0.30985199999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.343315,
+        "system_seconds": 0.589532,
+        "peak_rss_mib": 19.578125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.023687999999999997,
+        "system_seconds": 0.23294099999999998,
+        "peak_rss_mib": 4.734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 1.133281629,
+      "operations_per_second": 882.3931972517662,
+      "payload_mib_per_second": 882.3931972517662,
+      "p50_us": 8892.914,
+      "p95_us": 12268.874,
+      "p99_us": 14229.361,
+      "max_us": 18306.477,
+      "driver_lifetime_seconds": 1.3680073349999873,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 1.479373,
+        "system_seconds": 0.28407499999999997,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.136622,
+        "system_seconds": 0.559671,
+        "peak_rss_mib": 13.55078125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.025245999999999998,
+        "system_seconds": 0.229875,
+        "peak_rss_mib": 4.75390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.162696199,
+      "operations_per_second": 6146.42509257392,
+      "payload_mib_per_second": 6.0023682544667185,
+      "p50_us": 4761.206,
+      "p95_us": 8713.694,
+      "p99_us": 10941.831,
+      "max_us": 12968.925,
+      "driver_lifetime_seconds": 0.19927537700002063,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004666,
+        "system_seconds": 0.023333,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.216559,
+        "system_seconds": 0.09281099999999999,
+        "peak_rss_mib": 20.8671875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.014964,
+        "system_seconds": 0.0419,
+        "peak_rss_mib": 4.37109375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.011970949,
+      "operations_per_second": 83535.56597726714,
+      "payload_mib_per_second": 81.57770114967494,
+      "p50_us": 345.682,
+      "p95_us": 503.439,
+      "p99_us": 661.961,
+      "max_us": 3384.941,
+      "driver_lifetime_seconds": 0.017621299000012414,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.007794,
+        "system_seconds": 0.008768999999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.004285,
+        "system_seconds": 0.012856999999999999,
+        "peak_rss_mib": 4.35546875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.064923234,
+      "operations_per_second": 15402.806335864292,
+      "payload_mib_per_second": 15.041803062367473,
+      "p50_us": 1987.416,
+      "p95_us": 2858.139,
+      "p99_us": 3462.54,
+      "max_us": 6088.453,
+      "driver_lifetime_seconds": 0.08166718300000753,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004821,
+        "system_seconds": 0.012052,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.029273999999999998,
+        "system_seconds": 0.058547999999999996,
+        "peak_rss_mib": 9.2265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.016495,
+        "system_seconds": 0.036084,
+        "peak_rss_mib": 4.296875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.167021281,
+      "operations_per_second": 5987.260988616175,
+      "payload_mib_per_second": 5.846934559195484,
+      "p50_us": 4835.208,
+      "p95_us": 9182.064,
+      "p99_us": 10497.523,
+      "max_us": 13506.028,
+      "driver_lifetime_seconds": 0.20606213000002072,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012735999999999999,
+        "system_seconds": 0.015676,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.201901,
+        "system_seconds": 0.10392,
+        "peak_rss_mib": 20.70703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.012605,
+        "system_seconds": 0.051472,
+        "peak_rss_mib": 4.296875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.063589077,
+      "operations_per_second": 15725.971301643522,
+      "payload_mib_per_second": 15.357393849261252,
+      "p50_us": 1918.897,
+      "p95_us": 2718.752,
+      "p99_us": 3360.927,
+      "max_us": 5267.067,
+      "driver_lifetime_seconds": 0.08066153900000472,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.011778,
+        "system_seconds": 0.005542,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.03095,
+        "system_seconds": 0.055949,
+        "peak_rss_mib": 9.55078125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.009602,
+        "system_seconds": 0.042772,
+        "peak_rss_mib": 4.3203125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.012849151,
+      "operations_per_second": 77826.15365015167,
+      "payload_mib_per_second": 76.00210317397624,
+      "p50_us": 400.148,
+      "p95_us": 523.065,
+      "p99_us": 566.381,
+      "max_us": 637.259,
+      "driver_lifetime_seconds": 0.01824963499998944,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005927,
+        "system_seconds": 0.009878999999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.002797,
+        "system_seconds": 0.015851999999999998,
+        "peak_rss_mib": 4.40234375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.012576707,
+      "operations_per_second": 79512.0694153088,
+      "payload_mib_per_second": 77.6485052883875,
+      "p50_us": 370.241,
+      "p95_us": 578.892,
+      "p99_us": 683.801,
+      "max_us": 1488.701,
+      "driver_lifetime_seconds": 0.018087810999986687,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005743,
+        "system_seconds": 0.009845,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.005598,
+        "system_seconds": 0.012317,
+        "peak_rss_mib": 4.4765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.172916382,
+      "operations_per_second": 5783.142050705178,
+      "payload_mib_per_second": 5.647599658891775,
+      "p50_us": 5027.803,
+      "p95_us": 9963.882,
+      "p99_us": 12175.486,
+      "max_us": 14273.95,
+      "driver_lifetime_seconds": 0.21227361699999392,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.009042999999999999,
+        "system_seconds": 0.019379,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21201099999999998,
+        "system_seconds": 0.109333,
+        "peak_rss_mib": 20.28125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.015125,
+        "system_seconds": 0.048867,
+        "peak_rss_mib": 4.265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.060179206,
+      "operations_per_second": 16617.035459058734,
+      "payload_mib_per_second": 16.227573690487045,
+      "p50_us": 1867.702,
+      "p95_us": 2516.719,
+      "p99_us": 3291.424,
+      "max_us": 4352.262,
+      "driver_lifetime_seconds": 0.07614900300001182,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.00558,
+        "system_seconds": 0.01209,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.024997,
+        "system_seconds": 0.061992,
+        "peak_rss_mib": 9.03515625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013784999999999999,
+        "system_seconds": 0.032166,
+        "peak_rss_mib": 4.37890625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.140969131,
+      "operations_per_second": 7093.751610059936,
+      "payload_mib_per_second": 6.927491806699156,
+      "p50_us": 3810.347,
+      "p95_us": 8895.915,
+      "p99_us": 12243.347,
+      "max_us": 13492.163,
+      "driver_lifetime_seconds": 0.1742795800000181,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005437,
+        "system_seconds": 0.022528,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.169016,
+        "system_seconds": 0.094123,
+        "peak_rss_mib": 20.71484375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.012384,
+        "system_seconds": 0.039404999999999996,
+        "peak_rss_mib": 4.78125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.062877826,
+      "operations_per_second": 15903.857744700015,
+      "payload_mib_per_second": 15.531111078808609,
+      "p50_us": 1951.976,
+      "p95_us": 2747.03,
+      "p99_us": 3286.888,
+      "max_us": 4276.34,
+      "driver_lifetime_seconds": 0.07902202200000374,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.007555,
+        "system_seconds": 0.009443,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.028605,
+        "system_seconds": 0.054351,
+        "peak_rss_mib": 8.89453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.008884999999999999,
+        "system_seconds": 0.046647999999999995,
+        "peak_rss_mib": 4.85546875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.143784504,
+      "operations_per_second": 6954.85238103266,
+      "payload_mib_per_second": 6.791848028352207,
+      "p50_us": 3961.466,
+      "p95_us": 9489.265,
+      "p99_us": 12357.635,
+      "max_us": 16858.64,
+      "driver_lifetime_seconds": 0.179197261000013,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.015975,
+        "system_seconds": 0.011715,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.173807,
+        "system_seconds": 0.091956,
+        "peak_rss_mib": 20.87890625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.023261999999999998,
+        "system_seconds": 0.02863,
+        "peak_rss_mib": 4.73828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.062024749,
+      "operations_per_second": 16122.596481607688,
+      "payload_mib_per_second": 15.744723126570008,
+      "p50_us": 1838.43,
+      "p95_us": 2846.954,
+      "p99_us": 3814.96,
+      "max_us": 4566.337,
+      "driver_lifetime_seconds": 0.07910394200001747,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012579,
+        "system_seconds": 0.005031,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.033552,
+        "system_seconds": 0.050328,
+        "peak_rss_mib": 8.9921875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.009348,
+        "system_seconds": 0.042588,
+        "peak_rss_mib": 5.17578125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.138903567,
+      "operations_per_second": 7199.239167126644,
+      "payload_mib_per_second": 7.030506999147113,
+      "p50_us": 3817.404,
+      "p95_us": 8911.655,
+      "p99_us": 10927.971,
+      "max_us": 13389.296,
+      "driver_lifetime_seconds": 0.17305617099998472,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.009914,
+        "system_seconds": 0.018413,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.181273,
+        "system_seconds": 0.077967,
+        "peak_rss_mib": 20.69140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013935999999999999,
+        "system_seconds": 0.036448,
+        "peak_rss_mib": 4.76953125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.060976394,
+      "operations_per_second": 16399.789072472864,
+      "payload_mib_per_second": 16.01541901608678,
+      "p50_us": 1856.453,
+      "p95_us": 2749.921,
+      "p99_us": 2996.998,
+      "max_us": 4323.571,
+      "driver_lifetime_seconds": 0.07715917699999864,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.008473,
+        "system_seconds": 0.008473,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.028325999999999997,
+        "system_seconds": 0.054881,
+        "peak_rss_mib": 9.390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013543,
+        "system_seconds": 0.038373,
+        "peak_rss_mib": 5.0390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.289603852,
+      "operations_per_second": 3452.9927454141734,
+      "payload_mib_per_second": 219.18410981632937,
+      "p50_us": 4308.784,
+      "p95_us": 7601.32,
+      "p99_us": 10245.21,
+      "max_us": 11425.064,
+      "driver_lifetime_seconds": 0.3501206100000047,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013757,
+        "system_seconds": 0.08572199999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.272938,
+        "system_seconds": 0.173781,
+        "peak_rss_mib": 19.43359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.074699,
+        "system_seconds": 0.059376,
+        "peak_rss_mib": 3.83203125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.086967361,
+      "operations_per_second": 11498.566686414688,
+      "payload_mib_per_second": 729.8894869306198,
+      "p50_us": 1331.437,
+      "p95_us": 2121.699,
+      "p99_us": 2418.382,
+      "max_us": 3701.324,
+      "driver_lifetime_seconds": 0.10558998400000519,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.009158,
+        "system_seconds": 0.0692,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.08466599999999999,
+        "system_seconds": 0.03741,
+        "peak_rss_mib": 3.90234375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.164276124,
+      "operations_per_second": 6087.311872539676,
+      "payload_mib_per_second": 386.4016325342568,
+      "p50_us": 2527.875,
+      "p95_us": 3830.685,
+      "p99_us": 4732.985,
+      "max_us": 5731.388,
+      "driver_lifetime_seconds": 0.20146930500001758,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013352,
+        "system_seconds": 0.070869,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.055231999999999996,
+        "system_seconds": 0.132164,
+        "peak_rss_mib": 9.3828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.07492499999999999,
+        "system_seconds": 0.041156,
+        "peak_rss_mib": 3.98828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.286957972,
+      "operations_per_second": 3484.8308727244557,
+      "payload_mib_per_second": 221.20508469442348,
+      "p50_us": 4228.131,
+      "p95_us": 7387.519,
+      "p99_us": 9162.868,
+      "max_us": 12113.003,
+      "driver_lifetime_seconds": 0.3499396759999911,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.014326,
+        "system_seconds": 0.084937,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.27333999999999997,
+        "system_seconds": 0.181561,
+        "peak_rss_mib": 20.26171875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.06856,
+        "system_seconds": 0.062598,
+        "peak_rss_mib": 3.73046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.162830448,
+      "operations_per_second": 6141.357542663029,
+      "payload_mib_per_second": 389.8322658916962,
+      "p50_us": 2511.895,
+      "p95_us": 3793.643,
+      "p99_us": 4432.317,
+      "max_us": 5758.199,
+      "driver_lifetime_seconds": 0.19714983899999083,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.007052999999999999,
+        "system_seconds": 0.077593,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.058845999999999996,
+        "system_seconds": 0.128305,
+        "peak_rss_mib": 9.453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.071194,
+        "system_seconds": 0.043973,
+        "peak_rss_mib": 3.94140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.090322796,
+      "operations_per_second": 11071.40217404253,
+      "payload_mib_per_second": 702.7745520632466,
+      "p50_us": 1374.977,
+      "p95_us": 2252.119,
+      "p99_us": 2582.587,
+      "max_us": 3758.739,
+      "driver_lifetime_seconds": 0.11115360300001953,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013404,
+        "system_seconds": 0.06590399999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.095487,
+        "system_seconds": 0.038974,
+        "peak_rss_mib": 3.8046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.086216754,
+      "operations_per_second": 11598.673733413809,
+      "payload_mib_per_second": 736.24393815615,
+      "p50_us": 1331.093,
+      "p95_us": 2063.817,
+      "p99_us": 2852.839,
+      "max_us": 3799.576,
+      "driver_lifetime_seconds": 0.10622442999999748,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012119999999999999,
+        "system_seconds": 0.067874,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.084587,
+        "system_seconds": 0.040454,
+        "peak_rss_mib": 3.86328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.280896382,
+      "operations_per_second": 3560.031613365529,
+      "payload_mib_per_second": 225.97856920777286,
+      "p50_us": 4277.593,
+      "p95_us": 7230.412,
+      "p99_us": 8889.999,
+      "max_us": 11792.768,
+      "driver_lifetime_seconds": 0.34281645300001173,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.018220999999999998,
+        "system_seconds": 0.081997,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.280237,
+        "system_seconds": 0.163303,
+        "peak_rss_mib": 20.5625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.072312,
+        "system_seconds": 0.053686,
+        "peak_rss_mib": 3.75390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.162822246,
+      "operations_per_second": 6141.666907112926,
+      "payload_mib_per_second": 389.85190328353536,
+      "p50_us": 2543.051,
+      "p95_us": 3608.473,
+      "p99_us": 4134.818,
+      "max_us": 4802.21,
+      "driver_lifetime_seconds": 0.2001369350000175,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012076,
+        "system_seconds": 0.07245599999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.064444,
+        "system_seconds": 0.12447499999999999,
+        "peak_rss_mib": 9.328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.081512,
+        "system_seconds": 0.034933,
+        "peak_rss_mib": 3.87109375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-upload-64k-c16",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.20689855,
+      "operations_per_second": 4833.286651839755,
+      "payload_mib_per_second": 4.720006495937261,
+      "p50_us": 3111.697,
+      "p95_us": 5303.19,
+      "p99_us": 6351.876,
+      "max_us": 8932.482,
+      "driver_lifetime_seconds": 0.25296752299999525,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.016267999999999998,
+        "system_seconds": 0.056313999999999996,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.22586799999999999,
+        "system_seconds": 0.13303199999999998,
+        "peak_rss_mib": 19.43359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 656164,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.010842,
+        "system_seconds": 0.051803999999999996,
+        "peak_rss_mib": 3.875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.09943757,
+      "operations_per_second": 10056.561116688592,
+      "payload_mib_per_second": 9.820860465516203,
+      "p50_us": 1518.015,
+      "p95_us": 2253.947,
+      "p99_us": 2913.859,
+      "max_us": 4093.824,
+      "driver_lifetime_seconds": 0.12270172600000251,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.011578,
+        "system_seconds": 0.047277,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.047589,
+        "system_seconds": 0.084272,
+        "peak_rss_mib": 8.44921875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 507938,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013498,
+        "system_seconds": 0.033225,
+        "peak_rss_mib": 3.828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.200222362,
+      "operations_per_second": 4994.447123743351,
+      "payload_mib_per_second": 4.877389769280616,
+      "p50_us": 2988.227,
+      "p95_us": 5200.709,
+      "p99_us": 6481.738,
+      "max_us": 10259.063,
+      "driver_lifetime_seconds": 0.24402225599999383,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.016909,
+        "system_seconds": 0.054631,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.24018899999999999,
+        "system_seconds": 0.11130699999999999,
+        "peak_rss_mib": 19.66796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 656154,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.010835,
+        "system_seconds": 0.048761,
+        "peak_rss_mib": 3.7734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.097292362,
+      "operations_per_second": 10278.299133080971,
+      "payload_mib_per_second": 10.037401497149386,
+      "p50_us": 1476.518,
+      "p95_us": 2297.035,
+      "p99_us": 2863.129,
+      "max_us": 3823.834,
+      "driver_lifetime_seconds": 0.11967926399998419,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.00688,
+        "system_seconds": 0.052093,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.042297,
+        "system_seconds": 0.086658,
+        "peak_rss_mib": 8.27734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 507938,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.012518999999999999,
+        "system_seconds": 0.034669,
+        "peak_rss_mib": 3.890625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.207962474,
+      "operations_per_second": 4808.559836617446,
+      "payload_mib_per_second": 4.695859215446725,
+      "p50_us": 3085.187,
+      "p95_us": 5446.552,
+      "p99_us": 6316.674,
+      "max_us": 9490.937,
+      "driver_lifetime_seconds": 0.2526963569999907,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.010294,
+        "system_seconds": 0.061765,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.22098099999999998,
+        "system_seconds": 0.13694499999999998,
+        "peak_rss_mib": 19.64453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 656148,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.02106,
+        "system_seconds": 0.044868,
+        "peak_rss_mib": 3.828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.101915982,
+      "operations_per_second": 9812.003773853643,
+      "payload_mib_per_second": 9.582034935403948,
+      "p50_us": 1597.076,
+      "p95_us": 2235.854,
+      "p99_us": 2805.637,
+      "max_us": 3756.398,
+      "driver_lifetime_seconds": 0.1252095529999906,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.014407999999999999,
+        "system_seconds": 0.045284,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.051746999999999994,
+        "system_seconds": 0.07858,
+        "peak_rss_mib": 8.015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 507938,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.019649,
+        "system_seconds": 0.032749,
+        "peak_rss_mib": 3.83984375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.309031189,
+      "operations_per_second": 3235.9193362842093,
+      "payload_mib_per_second": 6.320154953680096,
+      "p50_us": 289.855,
+      "p95_us": 430.189,
+      "p99_us": 724.162,
+      "max_us": 1038.317,
+      "driver_lifetime_seconds": 0.3746802969999976,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.021211999999999998,
+        "system_seconds": 0.07257,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.206681,
+        "system_seconds": 0.17729999999999999,
+        "peak_rss_mib": 18.96875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.022706999999999998,
+        "system_seconds": 0.068121,
+        "peak_rss_mib": 3.21484375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.07093694,
+      "operations_per_second": 14097.027585345519,
+      "payload_mib_per_second": 27.533257002627966,
+      "p50_us": 68.73,
+      "p95_us": 79.721,
+      "p99_us": 98.879,
+      "max_us": 1145.077,
+      "driver_lifetime_seconds": 0.08566046400000005,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.007996999999999999,
+        "system_seconds": 0.047986,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.020104,
+        "system_seconds": 0.042949,
+        "peak_rss_mib": 3.19140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.176212739,
+      "operations_per_second": 5674.958607845032,
+      "payload_mib_per_second": 11.083903530947328,
+      "p50_us": 174.624,
+      "p95_us": 206.914,
+      "p99_us": 222.861,
+      "max_us": 339.867,
+      "driver_lifetime_seconds": 0.21443296699999337,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.020201999999999998,
+        "system_seconds": 0.050986,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.056320999999999996,
+        "system_seconds": 0.108471,
+        "peak_rss_mib": 6.20703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.019660999999999998,
+        "system_seconds": 0.053522,
+        "peak_rss_mib": 3.34375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.313574562,
+      "operations_per_second": 3189.0341921293984,
+      "payload_mib_per_second": 6.228582406502731,
+      "p50_us": 291.057,
+      "p95_us": 439.027,
+      "p99_us": 797.803,
+      "max_us": 2077.648,
+      "driver_lifetime_seconds": 0.38187914700000647,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.027208,
+        "system_seconds": 0.068526,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21182199999999998,
+        "system_seconds": 0.17939,
+        "peak_rss_mib": 18.84765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.023805999999999997,
+        "system_seconds": 0.066886,
+        "peak_rss_mib": 3.2890625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.177201058,
+      "operations_per_second": 5643.30716354978,
+      "payload_mib_per_second": 11.022084303808164,
+      "p50_us": 176.534,
+      "p95_us": 206.847,
+      "p99_us": 227.977,
+      "max_us": 530.224,
+      "driver_lifetime_seconds": 0.2152329600000087,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012209,
+        "system_seconds": 0.058605,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.050004,
+        "system_seconds": 0.114594,
+        "peak_rss_mib": 6.02734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.016176,
+        "system_seconds": 0.056617999999999995,
+        "peak_rss_mib": 3.2578125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.074930774,
+      "operations_per_second": 13345.651547653837,
+      "payload_mib_per_second": 26.0657256790114,
+      "p50_us": 69.187,
+      "p95_us": 90.715,
+      "p99_us": 156.547,
+      "max_us": 785.854,
+      "driver_lifetime_seconds": 0.09071434899999531,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.014948,
+        "system_seconds": 0.042852999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.008255,
+        "system_seconds": 0.056755,
+        "peak_rss_mib": 3.24609375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.069400817,
+      "operations_per_second": 14409.052273837064,
+      "payload_mib_per_second": 28.142680222338015,
+      "p50_us": 68.159,
+      "p95_us": 79.777,
+      "p99_us": 100.978,
+      "max_us": 132.261,
+      "driver_lifetime_seconds": 0.08505400900000382,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.016555999999999998,
+        "system_seconds": 0.039931,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.01427,
+        "system_seconds": 0.048927,
+        "peak_rss_mib": 3.265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.322106764,
+      "operations_per_second": 3104.560697769141,
+      "payload_mib_per_second": 6.063595112830353,
+      "p50_us": 292.869,
+      "p95_us": 486.519,
+      "p99_us": 818.787,
+      "max_us": 2903.677,
+      "driver_lifetime_seconds": 0.3917027310000094,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.019941,
+        "system_seconds": 0.07596699999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21739599999999998,
+        "system_seconds": 0.17535299999999998,
+        "peak_rss_mib": 19.046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.032098999999999996,
+        "system_seconds": 0.058663999999999994,
+        "peak_rss_mib": 3.30078125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.201553354,
+      "operations_per_second": 4961.465439071781,
+      "payload_mib_per_second": 9.690362185687071,
+      "p50_us": 192.725,
+      "p95_us": 266.532,
+      "p99_us": 296.47,
+      "max_us": 547.547,
+      "driver_lifetime_seconds": 0.25399097100000745,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.021984,
+        "system_seconds": 0.058959,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.056237999999999996,
+        "system_seconds": 0.131575,
+        "peak_rss_mib": 6.13671875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0266,
+        "system_seconds": 0.054264,
+        "peak_rss_mib": 3.22265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.288511332,
+      "operations_per_second": 3466.0683622645365,
+      "payload_mib_per_second": 433.25854528306706,
+      "p50_us": 8599.17,
+      "p95_us": 15358.548,
+      "p99_us": 18047.581,
+      "max_us": 30977.672,
+      "driver_lifetime_seconds": 0.3570238359999962,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.10171,
+        "system_seconds": 0.076801,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21015599999999998,
+        "system_seconds": 0.189911,
+        "peak_rss_mib": 24.171875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.018864,
+        "system_seconds": 0.09987199999999999,
+        "peak_rss_mib": 5.00390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.115646076,
+      "operations_per_second": 8647.072469627072,
+      "payload_mib_per_second": 1080.884058703384,
+      "p50_us": 3548.588,
+      "p95_us": 5414.439,
+      "p99_us": 6596.8,
+      "max_us": 9706.778,
+      "driver_lifetime_seconds": 0.14094536299998595,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.095118,
+        "system_seconds": 0.07038699999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.007975,
+        "system_seconds": 0.10253899999999999,
+        "peak_rss_mib": 5.6484375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.221900352,
+      "operations_per_second": 4506.527326283826,
+      "payload_mib_per_second": 563.3159157854783,
+      "p50_us": 6835.064,
+      "p95_us": 9667.481,
+      "p99_us": 11375.592,
+      "max_us": 12703.34,
+      "driver_lifetime_seconds": 0.27102358400000526,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.097566,
+        "system_seconds": 0.075566,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.035953,
+        "system_seconds": 0.207258,
+        "peak_rss_mib": 8.69140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.02107,
+        "system_seconds": 0.091303,
+        "peak_rss_mib": 5.15625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.301987429,
+      "operations_per_second": 3311.396117750319,
+      "payload_mib_per_second": 413.92451471878985,
+      "p50_us": 8862.153,
+      "p95_us": 15353.681,
+      "p99_us": 17426.554,
+      "max_us": 23183.799,
+      "driver_lifetime_seconds": 0.36489649600000007,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.09446399999999999,
+        "system_seconds": 0.07939,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.21886,
+        "system_seconds": 0.196185,
+        "peak_rss_mib": 22.328125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.023607,
+        "system_seconds": 0.09550299999999999,
+        "peak_rss_mib": 4.91796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.223100827,
+      "operations_per_second": 4482.278319837873,
+      "payload_mib_per_second": 560.2847899797341,
+      "p50_us": 6971.721,
+      "p95_us": 9424.813,
+      "p99_us": 11204.633,
+      "max_us": 14985.895,
+      "driver_lifetime_seconds": 0.2717819580000196,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.100243,
+        "system_seconds": 0.070073,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.044542,
+        "system_seconds": 0.19943,
+        "peak_rss_mib": 8.53515625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.015026999999999999,
+        "system_seconds": 0.096602,
+        "peak_rss_mib": 5.7109375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.114445522,
+      "operations_per_second": 8737.781806788387,
+      "payload_mib_per_second": 1092.2227258485484,
+      "p50_us": 3536.601,
+      "p95_us": 5133.772,
+      "p99_us": 5939.278,
+      "max_us": 7303.459,
+      "driver_lifetime_seconds": 0.13990425900001924,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.103032,
+        "system_seconds": 0.063119,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.013741,
+        "system_seconds": 0.096193,
+        "peak_rss_mib": 6.265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.114769028,
+      "operations_per_second": 8713.152123236594,
+      "payload_mib_per_second": 1089.1440154045742,
+      "p50_us": 3454.935,
+      "p95_us": 5097.168,
+      "p99_us": 6219.513,
+      "max_us": 6985.435,
+      "driver_lifetime_seconds": 0.14031591999997772,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.106086,
+        "system_seconds": 0.060620999999999994,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.012072,
+        "system_seconds": 0.096578,
+        "peak_rss_mib": 6.1953125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.293068738,
+      "operations_per_second": 3412.168786150094,
+      "payload_mib_per_second": 426.52109826876176,
+      "p50_us": 8510.908,
+      "p95_us": 14983.251,
+      "p99_us": 18917.878,
+      "max_us": 25278.742,
+      "driver_lifetime_seconds": 0.3561103459999799,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.09401799999999999,
+        "system_seconds": 0.085556,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.208208,
+        "system_seconds": 0.185644,
+        "peak_rss_mib": 22.3046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.015843,
+        "system_seconds": 0.101396,
+        "peak_rss_mib": 5.2265625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.218201441,
+      "operations_per_second": 4582.92115495241,
+      "payload_mib_per_second": 572.8651443690512,
+      "p50_us": 6729.105,
+      "p95_us": 9346.619,
+      "p99_us": 10737.189,
+      "max_us": 13110.805,
+      "driver_lifetime_seconds": 0.265794034999999,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.086619,
+        "system_seconds": 0.081912,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.040768,
+        "system_seconds": 0.200785,
+        "peak_rss_mib": 8.6796875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.020146999999999998,
+        "system_seconds": 0.092254,
+        "peak_rss_mib": 5.60546875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.017859137,
+      "operations_per_second": 55993.74706627761,
+      "payload_mib_per_second": 109.36278723882346,
+      "p50_us": 522.084,
+      "p95_us": 830.805,
+      "p99_us": 1135.349,
+      "max_us": 1613.996,
+      "driver_lifetime_seconds": 0.028293702000013354,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.001722,
+        "system_seconds": 0.012917,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.008350999999999999,
+        "system_seconds": 0.026097,
+        "peak_rss_mib": 16.16015625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.002094,
+        "system_seconds": 0.008379,
+        "peak_rss_mib": 4.33984375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.007258009,
+      "operations_per_second": 137778.83163275218,
+      "payload_mib_per_second": 269.0992805327191,
+      "p50_us": 213.149,
+      "p95_us": 333.443,
+      "p99_us": 522.161,
+      "max_us": 696.119,
+      "driver_lifetime_seconds": 0.01174079999998412,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.0034969999999999997,
+        "system_seconds": 0.009327,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001607,
+        "system_seconds": 0.008035,
+        "peak_rss_mib": 4.3828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.015464952,
+      "operations_per_second": 64662.34101470214,
+      "payload_mib_per_second": 126.29363479434012,
+      "p50_us": 458.661,
+      "p95_us": 641.659,
+      "p99_us": 879.878,
+      "max_us": 1275.204,
+      "driver_lifetime_seconds": 0.022911898000018027,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004023,
+        "system_seconds": 0.010057,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005234,
+        "system_seconds": 0.015704,
+        "peak_rss_mib": 6.84765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001491,
+        "system_seconds": 0.008201,
+        "peak_rss_mib": 4.34375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.017277611,
+      "operations_per_second": 57878.37218930326,
+      "payload_mib_per_second": 113.04369568223294,
+      "p50_us": 403.623,
+      "p95_us": 854.346,
+      "p99_us": 2638.001,
+      "max_us": 3594.585,
+      "driver_lifetime_seconds": 0.027573255999982393,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.0044199999999999995,
+        "system_seconds": 0.009946,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.012424,
+        "system_seconds": 0.021741999999999997,
+        "peak_rss_mib": 16.23046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.002363,
+        "system_seconds": 0.007876,
+        "peak_rss_mib": 4.3671875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.015208588,
+      "operations_per_second": 65752.32362136446,
+      "payload_mib_per_second": 128.42250707297745,
+      "p50_us": 471.077,
+      "p95_us": 627.853,
+      "p99_us": 689.793,
+      "max_us": 970.056,
+      "driver_lifetime_seconds": 0.022538625000009915,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005333999999999999,
+        "system_seconds": 0.008002,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.0041519999999999994,
+        "system_seconds": 0.016611,
+        "peak_rss_mib": 7.0703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0,
+        "system_seconds": 0.009585999999999999,
+        "peak_rss_mib": 4.4453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.007603013,
+      "operations_per_second": 131526.80391313287,
+      "payload_mib_per_second": 256.88828889283764,
+      "p50_us": 226.634,
+      "p95_us": 321.906,
+      "p99_us": 452.524,
+      "max_us": 507.433,
+      "driver_lifetime_seconds": 0.011715871000006928,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004162,
+        "system_seconds": 0.008324,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.002535,
+        "system_seconds": 0.006761,
+        "peak_rss_mib": 4.44140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.008623965,
+      "operations_per_second": 115955.94369875109,
+      "payload_mib_per_second": 226.4764525366232,
+      "p50_us": 244.218,
+      "p95_us": 548.28,
+      "p99_us": 1016.701,
+      "max_us": 1127.489,
+      "driver_lifetime_seconds": 0.012790531999996801,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004199,
+        "system_seconds": 0.008399,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001763,
+        "system_seconds": 0.007937,
+        "peak_rss_mib": 4.390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "direct",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.017165282,
+      "operations_per_second": 58257.12621557863,
+      "payload_mib_per_second": 113.78344963980201,
+      "p50_us": 368.374,
+      "p95_us": 752.313,
+      "p99_us": 2576.378,
+      "max_us": 6509.664,
+      "driver_lifetime_seconds": 0.028033361000012746,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.002825,
+        "system_seconds": 0.011302999999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.014046999999999999,
+        "system_seconds": 0.02053,
+        "peak_rss_mib": 16.20703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001496,
+        "system_seconds": 0.008981,
+        "peak_rss_mib": 4.3828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.015389462,
+      "operations_per_second": 64979.52949882199,
+      "payload_mib_per_second": 126.9131435523867,
+      "p50_us": 445.785,
+      "p95_us": 657.825,
+      "p99_us": 767.037,
+      "max_us": 1525.891,
+      "driver_lifetime_seconds": 0.022555078999999978,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.003408,
+        "system_seconds": 0.010225999999999999,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004491,
+        "system_seconds": 0.017069,
+        "peak_rss_mib": 6.98828125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001067,
+        "system_seconds": 0.008537,
+        "peak_rss_mib": 4.3359375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.059649851,
+      "operations_per_second": 16764.50122230817,
+      "payload_mib_per_second": 0,
+      "p50_us": 1651.459,
+      "p95_us": 3223.374,
+      "p99_us": 4863.703,
+      "max_us": 8054.763,
+      "driver_lifetime_seconds": 0.07368753299999753,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.0070079999999999995,
+        "system_seconds": 0.052065,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.049916999999999996,
+        "system_seconds": 0.038935,
+        "peak_rss_mib": 20.078125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0,
+        "system_seconds": 0.00104,
+        "peak_rss_mib": 2.90625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "go",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.038067888,
+      "operations_per_second": 26268.859464964276,
+      "payload_mib_per_second": 0,
+      "p50_us": 1155.828,
+      "p95_us": 1727.699,
+      "p99_us": 2139.678,
+      "max_us": 2320.624,
+      "driver_lifetime_seconds": 0.047838705000003756,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.005149,
+        "system_seconds": 0.048402999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.010598999999999999,
+        "system_seconds": 0.028905999999999998,
+        "peak_rss_mib": 6.98046875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0,
+        "system_seconds": 0.0011459999999999999,
+        "peak_rss_mib": 2.94140625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "rust",
+      "repetition": 0,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.06338154,
+      "operations_per_second": 15777.464542515061,
+      "payload_mib_per_second": 0,
+      "p50_us": 1751.67,
+      "p95_us": 3531.861,
+      "p99_us": 4799.447,
+      "max_us": 7858.832,
+      "driver_lifetime_seconds": 0.07719237200001317,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.004813,
+        "system_seconds": 0.053904999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.061361,
+        "system_seconds": 0.032796,
+        "peak_rss_mib": 19.20703125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0,
+        "system_seconds": 0.001011,
+        "peak_rss_mib": 2.9453125,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "go",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.039429214,
+      "operations_per_second": 25361.905515032588,
+      "payload_mib_per_second": 0,
+      "p50_us": 1193.076,
+      "p95_us": 1760.933,
+      "p99_us": 2143.515,
+      "max_us": 3154.198,
+      "driver_lifetime_seconds": 0.04967064299998469,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.008836,
+        "system_seconds": 0.045287999999999995,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.01125,
+        "system_seconds": 0.031155,
+        "peak_rss_mib": 6.734375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001039,
+        "system_seconds": 0.0,
+        "peak_rss_mib": 2.921875,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "rust",
+      "repetition": 1,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.058781799,
+      "operations_per_second": 17012.068650705976,
+      "payload_mib_per_second": 0,
+      "p50_us": 1739.033,
+      "p95_us": 2998.401,
+      "p99_us": 4922.443,
+      "max_us": 6941.987,
+      "driver_lifetime_seconds": 0.07294463200000223,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.013443,
+        "system_seconds": 0.045502,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.045397,
+        "system_seconds": 0.042436999999999996,
+        "peak_rss_mib": 19.390625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 22,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.0,
+        "system_seconds": 0.001055,
+        "peak_rss_mib": 2.9375,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "go",
+      "repetition": 2,
+      "port_pressure_before": null
+    },
+    {
+      "requests": 1000,
+      "warmup_requests": 200,
+      "successes": 1000,
+      "errors": 0,
+      "elapsed_seconds": 0.039565596,
+      "operations_per_second": 25274.48341736088,
+      "payload_mib_per_second": 0,
+      "p50_us": 1205.216,
+      "p95_us": 1814.994,
+      "p99_us": 2208.388,
+      "max_us": 2767.215,
+      "driver_lifetime_seconds": 0.0499040750000006,
+      "driver_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.009288,
+        "system_seconds": 0.045411,
+        "peak_rss_mib": null,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "wait4-preexec-floor-unusable"
+      },
+      "valid": true,
+      "proxy_resource": {
+        "exit_code": 0,
+        "user_seconds": 0.009696999999999999,
+        "system_seconds": 0.032971,
+        "peak_rss_mib": 7.03515625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "proxy_log_bytes": 245,
+      "origin_resource": {
+        "exit_code": -15,
+        "user_seconds": 0.001106,
+        "system_seconds": 0.0,
+        "peak_rss_mib": 2.84765625,
+        "wait4_peak_rss_mib": 40.859375,
+        "rss_method": "proc-VmHWM-before-shutdown"
+      },
+      "case_id": "acl-deny-http-c32",
+      "implementation": "rust",
+      "repetition": 2,
+      "port_pressure_before": null
+    }
+  ],
+  "binary_sha256": {
+    "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+    "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+    "io": "8fbfd6040c02245e5ed40a31680c8e0a3f850a98646fd536c3f688c7267edb38"
+  },
+  "summary": [
+    {
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 2571.985951648125,
+      "operations_per_second_range": [
+        2571.225075125861,
+        2582.4553658679824
+      ],
+      "payload_mib_per_second": 2.511705030906372,
+      "payload_mib_per_second_range": [
+        2.510961987427599,
+        2.5219290682304516
+      ],
+      "p50_us": 373.816,
+      "p50_us_range": [
+        373.071,
+        376.242
+      ],
+      "p95_us": 460.822,
+      "p95_us_range": [
+        458.88,
+        495.96
+      ],
+      "p99_us": 824.734,
+      "p99_us_range": [
+        781.315,
+        834.416
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.140625,
+      "proxy_cpu_seconds_median": 0.47320399999999996,
+      "driver_cpu_seconds_median": 0.09679
+    },
+    {
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 12912.455296272736,
+      "operations_per_second_range": [
+        12684.039225695722,
+        13349.637869045899
+      ],
+      "payload_mib_per_second": 12.609819625266343,
+      "payload_mib_per_second_range": [
+        12.386757056343479,
+        13.036755731490135
+      ],
+      "p50_us": 76.081,
+      "p50_us_range": [
+        73.881,
+        76.153
+      ],
+      "p95_us": 90.619,
+      "p95_us_range": [
+        86.348,
+        90.689
+      ],
+      "p99_us": 105.68,
+      "p99_us_range": [
+        102.802,
+        105.728
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.059905999999999994
+    },
+    {
+      "case_id": "http-fresh-1k-c1",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 5350.345434352278,
+      "operations_per_second_range": [
+        5326.98362567269,
+        5399.290635796979
+      ],
+      "payload_mib_per_second": 5.2249467132346465,
+      "payload_mib_per_second_range": [
+        5.202132446945987,
+        5.272744761520487
+      ],
+      "p50_us": 185.564,
+      "p50_us_range": [
+        184.344,
+        186.719
+      ],
+      "p95_us": 218.405,
+      "p95_us_range": [
+        218.4,
+        219.724
+      ],
+      "p99_us": 238,
+      "p99_us_range": [
+        233.739,
+        242.73
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.2109375,
+      "proxy_cpu_seconds_median": 0.16736299999999998,
+      "driver_cpu_seconds_median": 0.065857
+    },
+    {
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 5110.686220015859,
+      "operations_per_second_range": [
+        4997.025994993949,
+        5273.952148113673
+      ],
+      "payload_mib_per_second": 4.990904511734238,
+      "payload_mib_per_second_range": [
+        4.879908198236278,
+        5.150343894642258
+      ],
+      "p50_us": 5822.341,
+      "p50_us_range": [
+        5590.083,
+        5983.464
+      ],
+      "p95_us": 10081.012,
+      "p95_us_range": [
+        9937.25,
+        10979.866
+      ],
+      "p99_us": 12190.411,
+      "p99_us_range": [
+        11645.127,
+        14088.703
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 21.01171875,
+      "proxy_cpu_seconds_median": 0.338586,
+      "driver_cpu_seconds_median": 0.070589
+    },
+    {
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 23023.310111485545,
+      "operations_per_second_range": [
+        23003.602985324782,
+        23395.53535512247
+      ],
+      "payload_mib_per_second": 22.483701280747603,
+      "payload_mib_per_second_range": [
+        22.464456040356232,
+        22.847202495236786
+      ],
+      "p50_us": 1315.403,
+      "p50_us_range": [
+        1290.24,
+        1327.902
+      ],
+      "p95_us": 1978.391,
+      "p95_us_range": [
+        1955.676,
+        1981.281
+      ],
+      "p99_us": 2306.506,
+      "p99_us_range": [
+        2305.226,
+        2334.041
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.057112
+    },
+    {
+      "case_id": "http-fresh-1k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 10642.390664069213,
+      "operations_per_second_range": [
+        9937.865286114322,
+        11313.171903420809
+      ],
+      "payload_mib_per_second": 10.39295963288009,
+      "payload_mib_per_second_range": [
+        9.704946568471017,
+        11.048019436934384
+      ],
+      "p50_us": 2867.659,
+      "p50_us_range": [
+        2755.163,
+        3097.441
+      ],
+      "p95_us": 4283.291,
+      "p95_us_range": [
+        3745.906,
+        4522.533
+      ],
+      "p99_us": 4815.895,
+      "p99_us_range": [
+        4234.598,
+        5319.694
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 10.6015625,
+      "proxy_cpu_seconds_median": 0.11203999999999999,
+      "driver_cpu_seconds_median": 0.05808699999999999
+    },
+    {
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 3788.432028105983,
+      "operations_per_second_range": [
+        2387.0692174044893,
+        3838.8873049639874
+      ],
+      "payload_mib_per_second": 236.77700175662395,
+      "payload_mib_per_second_range": [
+        149.19182608778058,
+        239.9304565602492
+      ],
+      "p50_us": 8100.62,
+      "p50_us_range": [
+        7873.32,
+        12118.108
+      ],
+      "p95_us": 13257.308,
+      "p95_us_range": [
+        13141.28,
+        23612.864
+      ],
+      "p99_us": 15201.266,
+      "p99_us_range": [
+        14843.929,
+        28275.019
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 23.48046875,
+      "proxy_cpu_seconds_median": 0.386887,
+      "driver_cpu_seconds_median": 0.164627
+    },
+    {
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 10739.369967558083,
+      "operations_per_second_range": [
+        10738.429731232674,
+        10789.047494120725
+      ],
+      "payload_mib_per_second": 671.2106229723802,
+      "payload_mib_per_second_range": [
+        671.1518582020421,
+        674.3154683825453
+      ],
+      "p50_us": 2893.432,
+      "p50_us_range": [
+        2860.864,
+        2906.468
+      ],
+      "p95_us": 4200.305,
+      "p95_us_range": [
+        4114.338,
+        4209.345
+      ],
+      "p99_us": 4752.258,
+      "p99_us_range": [
+        4642.747,
+        5093.926
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.155354
+    },
+    {
+      "case_id": "http-fresh-64k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 6039.148636093912,
+      "operations_per_second_range": [
+        5954.479800180519,
+        6200.970515135517
+      ],
+      "payload_mib_per_second": 377.4467897558695,
+      "payload_mib_per_second_range": [
+        372.15498751128246,
+        387.56065719596984
+      ],
+      "p50_us": 5094.437,
+      "p50_us_range": [
+        4926.059,
+        5095.714
+      ],
+      "p95_us": 7410.735,
+      "p95_us_range": [
+        7354.615,
+        7878.434
+      ],
+      "p99_us": 9274.765,
+      "p99_us_range": [
+        8812.04,
+        9360.476
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 10.6875,
+      "proxy_cpu_seconds_median": 0.176999,
+      "driver_cpu_seconds_median": 0.152398
+    },
+    {
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 785.0889272229842,
+      "operations_per_second_range": [
+        780.7260175631392,
+        797.6390426731425
+      ],
+      "payload_mib_per_second": 785.0889272229842,
+      "payload_mib_per_second_range": [
+        780.7260175631392,
+        797.6390426731425
+      ],
+      "p50_us": 9978.13,
+      "p50_us_range": [
+        9933.756,
+        10101.558
+      ],
+      "p95_us": 13724.584,
+      "p95_us_range": [
+        13722.431,
+        14207.681
+      ],
+      "p99_us": 15631.749,
+      "p99_us_range": [
+        15286.552,
+        16097.87
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.91015625,
+      "proxy_cpu_seconds_median": 0.90846,
+      "driver_cpu_seconds_median": 1.8518649999999999
+    },
+    {
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 1090.391748794537,
+      "operations_per_second_range": [
+        1078.38665566048,
+        1095.6078449908516
+      ],
+      "payload_mib_per_second": 1090.391748794537,
+      "payload_mib_per_second_range": [
+        1078.38665566048,
+        1095.6078449908516
+      ],
+      "p50_us": 7345.54,
+      "p50_us_range": [
+        7262.571,
+        7359.569
+      ],
+      "p95_us": 8902.869,
+      "p95_us_range": [
+        8796.536,
+        8984.251
+      ],
+      "p99_us": 9627.277,
+      "p99_us_range": [
+        9574.835,
+        9759.839
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 1.961104
+    },
+    {
+      "case_id": "http-fresh-1m-c8",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 890.2560150886573,
+      "operations_per_second_range": [
+        882.3931972517662,
+        898.2923392563933
+      ],
+      "payload_mib_per_second": 890.2560150886573,
+      "payload_mib_per_second_range": [
+        882.3931972517662,
+        898.2923392563933
+      ],
+      "p50_us": 8780.598,
+      "p50_us_range": [
+        8684.668,
+        8892.914
+      ],
+      "p95_us": 12399.229,
+      "p95_us_range": [
+        12268.874,
+        12584.51
+      ],
+      "p99_us": 14323.406,
+      "p99_us_range": [
+        14229.361,
+        14862.572
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 13.55078125,
+      "proxy_cpu_seconds_median": 0.686695,
+      "driver_cpu_seconds_median": 1.753084
+    },
+    {
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 5987.260988616175,
+      "operations_per_second_range": [
+        5783.142050705178,
+        6146.42509257392
+      ],
+      "payload_mib_per_second": 5.846934559195484,
+      "payload_mib_per_second_range": [
+        5.647599658891775,
+        6.0023682544667185
+      ],
+      "p50_us": 4835.208,
+      "p50_us_range": [
+        4761.206,
+        5027.803
+      ],
+      "p95_us": 9182.064,
+      "p95_us_range": [
+        8713.694,
+        9963.882
+      ],
+      "p99_us": 10941.831,
+      "p99_us_range": [
+        10497.523,
+        12175.486
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.8671875,
+      "proxy_cpu_seconds_median": 0.30937,
+      "driver_cpu_seconds_median": 0.028412
+    },
+    {
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 79512.0694153088,
+      "operations_per_second_range": [
+        77826.15365015167,
+        83535.56597726714
+      ],
+      "payload_mib_per_second": 77.6485052883875,
+      "payload_mib_per_second_range": [
+        76.00210317397624,
+        81.57770114967494
+      ],
+      "p50_us": 370.241,
+      "p50_us_range": [
+        345.682,
+        400.148
+      ],
+      "p95_us": 523.065,
+      "p95_us_range": [
+        503.439,
+        578.892
+      ],
+      "p99_us": 661.961,
+      "p99_us_range": [
+        566.381,
+        683.801
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.015806
+    },
+    {
+      "case_id": "http-reuse-1k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 15725.971301643522,
+      "operations_per_second_range": [
+        15402.806335864292,
+        16617.035459058734
+      ],
+      "payload_mib_per_second": 15.357393849261252,
+      "payload_mib_per_second_range": [
+        15.041803062367473,
+        16.227573690487045
+      ],
+      "p50_us": 1918.897,
+      "p50_us_range": [
+        1867.702,
+        1987.416
+      ],
+      "p95_us": 2718.752,
+      "p95_us_range": [
+        2516.719,
+        2858.139
+      ],
+      "p99_us": 3360.927,
+      "p99_us_range": [
+        3291.424,
+        3462.54
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 9.55078125,
+      "proxy_cpu_seconds_median": 0.086989,
+      "driver_cpu_seconds_median": 0.017320000000000002
+    },
+    {
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 7093.751610059936,
+      "operations_per_second_range": [
+        6954.85238103266,
+        7199.239167126644
+      ],
+      "payload_mib_per_second": 6.927491806699156,
+      "payload_mib_per_second_range": [
+        6.791848028352207,
+        7.030506999147113
+      ],
+      "p50_us": 3817.404,
+      "p50_us_range": [
+        3810.347,
+        3961.466
+      ],
+      "p95_us": 8911.655,
+      "p95_us_range": [
+        8895.915,
+        9489.265
+      ],
+      "p99_us": 12243.347,
+      "p99_us_range": [
+        10927.971,
+        12357.635
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.87890625,
+      "proxy_cpu_seconds_median": 0.263139,
+      "driver_cpu_seconds_median": 0.027965
+    },
+    {
+      "case_id": "http-reuse-native-pool-1k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 16122.596481607688,
+      "operations_per_second_range": [
+        15903.857744700015,
+        16399.789072472864
+      ],
+      "payload_mib_per_second": 15.744723126570008,
+      "payload_mib_per_second_range": [
+        15.531111078808609,
+        16.01541901608678
+      ],
+      "p50_us": 1856.453,
+      "p50_us_range": [
+        1838.43,
+        1951.976
+      ],
+      "p95_us": 2749.921,
+      "p95_us_range": [
+        2747.03,
+        2846.954
+      ],
+      "p99_us": 3286.888,
+      "p99_us_range": [
+        2996.998,
+        3814.96
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 9.390625,
+      "proxy_cpu_seconds_median": 0.083207,
+      "driver_cpu_seconds_median": 0.016998
+    },
+    {
+      "case_id": "http-upload-64k-c16",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 3484.8308727244557,
+      "operations_per_second_range": [
+        3452.9927454141734,
+        3560.031613365529
+      ],
+      "payload_mib_per_second": 221.20508469442348,
+      "payload_mib_per_second_range": [
+        219.18410981632937,
+        225.97856920777286
+      ],
+      "p50_us": 4277.593,
+      "p50_us_range": [
+        4228.131,
+        4308.784
+      ],
+      "p95_us": 7387.519,
+      "p95_us_range": [
+        7230.412,
+        7601.32
+      ],
+      "p99_us": 9162.868,
+      "p99_us_range": [
+        8889.999,
+        10245.21
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.5625,
+      "proxy_cpu_seconds_median": 0.446719,
+      "driver_cpu_seconds_median": 0.099479
+    },
+    {
+      "case_id": "http-upload-64k-c16",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 11498.566686414688,
+      "operations_per_second_range": [
+        11071.40217404253,
+        11598.673733413809
+      ],
+      "payload_mib_per_second": 729.8894869306198,
+      "payload_mib_per_second_range": [
+        702.7745520632466,
+        736.24393815615
+      ],
+      "p50_us": 1331.437,
+      "p50_us_range": [
+        1331.093,
+        1374.977
+      ],
+      "p95_us": 2121.699,
+      "p95_us_range": [
+        2063.817,
+        2252.119
+      ],
+      "p99_us": 2582.587,
+      "p99_us_range": [
+        2418.382,
+        2852.839
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.07930799999999999
+    },
+    {
+      "case_id": "http-upload-64k-c16",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 6141.357542663029,
+      "operations_per_second_range": [
+        6087.311872539676,
+        6141.666907112926
+      ],
+      "payload_mib_per_second": 389.8322658916962,
+      "payload_mib_per_second_range": [
+        386.4016325342568,
+        389.85190328353536
+      ],
+      "p50_us": 2527.875,
+      "p50_us_range": [
+        2511.895,
+        2543.051
+      ],
+      "p95_us": 3793.643,
+      "p95_us_range": [
+        3608.473,
+        3830.685
+      ],
+      "p99_us": 4432.317,
+      "p99_us_range": [
+        4134.818,
+        4732.985
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 9.453125,
+      "proxy_cpu_seconds_median": 0.187396,
+      "driver_cpu_seconds_median": 0.084532
+    },
+    {
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 4833.286651839755,
+      "operations_per_second_range": [
+        4808.559836617446,
+        4994.447123743351
+      ],
+      "payload_mib_per_second": 4.720006495937261,
+      "payload_mib_per_second_range": [
+        4.695859215446725,
+        4.877389769280616
+      ],
+      "p50_us": 3085.187,
+      "p50_us_range": [
+        2988.227,
+        3111.697
+      ],
+      "p95_us": 5303.19,
+      "p95_us_range": [
+        5200.709,
+        5446.552
+      ],
+      "p99_us": 6351.876,
+      "p99_us_range": [
+        6316.674,
+        6481.738
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.66796875,
+      "proxy_cpu_seconds_median": 0.35792599999999997,
+      "driver_cpu_seconds_median": 0.072059
+    },
+    {
+      "case_id": "http-info-logging-1k-c16",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 10056.561116688592,
+      "operations_per_second_range": [
+        9812.003773853643,
+        10278.299133080971
+      ],
+      "payload_mib_per_second": 9.820860465516203,
+      "payload_mib_per_second_range": [
+        9.582034935403948,
+        10.037401497149386
+      ],
+      "p50_us": 1518.015,
+      "p50_us_range": [
+        1476.518,
+        1597.076
+      ],
+      "p95_us": 2253.947,
+      "p95_us_range": [
+        2235.854,
+        2297.035
+      ],
+      "p99_us": 2863.129,
+      "p99_us_range": [
+        2805.637,
+        2913.859
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 8.44921875,
+      "proxy_cpu_seconds_median": 0.130327,
+      "driver_cpu_seconds_median": 0.058973
+    },
+    {
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 3189.0341921293984,
+      "operations_per_second_range": [
+        3104.560697769141,
+        3235.9193362842093
+      ],
+      "payload_mib_per_second": 6.228582406502731,
+      "payload_mib_per_second_range": [
+        6.063595112830353,
+        6.320154953680096
+      ],
+      "p50_us": 291.057,
+      "p50_us_range": [
+        289.855,
+        292.869
+      ],
+      "p95_us": 439.027,
+      "p95_us_range": [
+        430.189,
+        486.519
+      ],
+      "p99_us": 797.803,
+      "p99_us_range": [
+        724.162,
+        818.787
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.046875,
+      "proxy_cpu_seconds_median": 0.391212,
+      "driver_cpu_seconds_median": 0.095734
+    },
+    {
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 14097.027585345519,
+      "operations_per_second_range": [
+        13345.651547653837,
+        14409.052273837064
+      ],
+      "payload_mib_per_second": 27.533257002627966,
+      "payload_mib_per_second_range": [
+        26.0657256790114,
+        28.142680222338015
+      ],
+      "p50_us": 68.73,
+      "p50_us_range": [
+        68.159,
+        69.187
+      ],
+      "p95_us": 79.777,
+      "p95_us_range": [
+        79.721,
+        90.715
+      ],
+      "p99_us": 100.978,
+      "p99_us_range": [
+        98.879,
+        156.547
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.056486999999999996
+    },
+    {
+      "case_id": "connect-fresh-1k-c1",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 5643.30716354978,
+      "operations_per_second_range": [
+        4961.465439071781,
+        5674.958607845032
+      ],
+      "payload_mib_per_second": 11.022084303808164,
+      "payload_mib_per_second_range": [
+        9.690362185687071,
+        11.083903530947328
+      ],
+      "p50_us": 176.534,
+      "p50_us_range": [
+        174.624,
+        192.725
+      ],
+      "p95_us": 206.914,
+      "p95_us_range": [
+        206.847,
+        266.532
+      ],
+      "p99_us": 227.977,
+      "p99_us_range": [
+        222.861,
+        296.47
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.20703125,
+      "proxy_cpu_seconds_median": 0.164792,
+      "driver_cpu_seconds_median": 0.071188
+    },
+    {
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 3412.168786150094,
+      "operations_per_second_range": [
+        3311.396117750319,
+        3466.0683622645365
+      ],
+      "payload_mib_per_second": 426.52109826876176,
+      "payload_mib_per_second_range": [
+        413.92451471878985,
+        433.25854528306706
+      ],
+      "p50_us": 8599.17,
+      "p50_us_range": [
+        8510.908,
+        8862.153
+      ],
+      "p95_us": 15353.681,
+      "p95_us_range": [
+        14983.251,
+        15358.548
+      ],
+      "p99_us": 18047.581,
+      "p99_us_range": [
+        17426.554,
+        18917.878
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 24.171875,
+      "proxy_cpu_seconds_median": 0.40006699999999995,
+      "driver_cpu_seconds_median": 0.17851099999999998
+    },
+    {
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 8713.152123236594,
+      "operations_per_second_range": [
+        8647.072469627072,
+        8737.781806788387
+      ],
+      "payload_mib_per_second": 1089.1440154045742,
+      "payload_mib_per_second_range": [
+        1080.884058703384,
+        1092.2227258485484
+      ],
+      "p50_us": 3536.601,
+      "p50_us_range": [
+        3454.935,
+        3548.588
+      ],
+      "p95_us": 5133.772,
+      "p95_us_range": [
+        5097.168,
+        5414.439
+      ],
+      "p99_us": 6219.513,
+      "p99_us_range": [
+        5939.278,
+        6596.8
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.166151
+    },
+    {
+      "case_id": "connect-fresh-64k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 4506.527326283826,
+      "operations_per_second_range": [
+        4482.278319837873,
+        4582.92115495241
+      ],
+      "payload_mib_per_second": 563.3159157854783,
+      "payload_mib_per_second_range": [
+        560.2847899797341,
+        572.8651443690512
+      ],
+      "p50_us": 6835.064,
+      "p50_us_range": [
+        6729.105,
+        6971.721
+      ],
+      "p95_us": 9424.813,
+      "p95_us_range": [
+        9346.619,
+        9667.481
+      ],
+      "p99_us": 11204.633,
+      "p99_us_range": [
+        10737.189,
+        11375.592
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 8.69140625,
+      "proxy_cpu_seconds_median": 0.243211,
+      "driver_cpu_seconds_median": 0.170316
+    },
+    {
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 57878.37218930326,
+      "operations_per_second_range": [
+        55993.74706627761,
+        58257.12621557863
+      ],
+      "payload_mib_per_second": 113.04369568223294,
+      "payload_mib_per_second_range": [
+        109.36278723882346,
+        113.78344963980201
+      ],
+      "p50_us": 403.623,
+      "p50_us_range": [
+        368.374,
+        522.084
+      ],
+      "p95_us": 830.805,
+      "p95_us_range": [
+        752.313,
+        854.346
+      ],
+      "p99_us": 2576.378,
+      "p99_us_range": [
+        1135.349,
+        2638.001
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 16.23046875,
+      "proxy_cpu_seconds_median": 0.034448,
+      "driver_cpu_seconds_median": 0.014366
+    },
+    {
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "direct",
+      "trials": 3,
+      "operations_per_second": 131526.80391313287,
+      "operations_per_second_range": [
+        115955.94369875109,
+        137778.83163275218
+      ],
+      "payload_mib_per_second": 256.88828889283764,
+      "payload_mib_per_second_range": [
+        226.4764525366232,
+        269.0992805327191
+      ],
+      "p50_us": 226.634,
+      "p50_us_range": [
+        213.149,
+        244.218
+      ],
+      "p95_us": 333.443,
+      "p95_us_range": [
+        321.906,
+        548.28
+      ],
+      "p99_us": 522.161,
+      "p99_us_range": [
+        452.524,
+        1016.701
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "driver_cpu_seconds_median": 0.012598
+    },
+    {
+      "case_id": "connect-reuse-1k-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 64979.52949882199,
+      "operations_per_second_range": [
+        64662.34101470214,
+        65752.32362136446
+      ],
+      "payload_mib_per_second": 126.9131435523867,
+      "payload_mib_per_second_range": [
+        126.29363479434012,
+        128.42250707297745
+      ],
+      "p50_us": 458.661,
+      "p50_us_range": [
+        445.785,
+        471.077
+      ],
+      "p95_us": 641.659,
+      "p95_us_range": [
+        627.853,
+        657.825
+      ],
+      "p99_us": 767.037,
+      "p99_us_range": [
+        689.793,
+        879.878
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 7.0703125,
+      "proxy_cpu_seconds_median": 0.020938,
+      "driver_cpu_seconds_median": 0.013633999999999999
+    },
+    {
+      "case_id": "acl-deny-http-c32",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 16764.50122230817,
+      "operations_per_second_range": [
+        15777.464542515061,
+        17012.068650705976
+      ],
+      "payload_mib_per_second": 0,
+      "payload_mib_per_second_range": [
+        0,
+        0
+      ],
+      "p50_us": 1739.033,
+      "p50_us_range": [
+        1651.459,
+        1751.67
+      ],
+      "p95_us": 3223.374,
+      "p95_us_range": [
+        2998.401,
+        3531.861
+      ],
+      "p99_us": 4863.703,
+      "p99_us_range": [
+        4799.447,
+        4922.443
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 20.078125,
+      "proxy_cpu_seconds_median": 0.08885199999999999,
+      "driver_cpu_seconds_median": 0.058945
+    },
+    {
+      "case_id": "acl-deny-http-c32",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 25361.905515032588,
+      "operations_per_second_range": [
+        25274.48341736088,
+        26268.859464964276
+      ],
+      "payload_mib_per_second": 0,
+      "payload_mib_per_second_range": [
+        0,
+        0
+      ],
+      "p50_us": 1193.076,
+      "p50_us_range": [
+        1155.828,
+        1205.216
+      ],
+      "p95_us": 1760.933,
+      "p95_us_range": [
+        1727.699,
+        1814.994
+      ],
+      "p99_us": 2143.515,
+      "p99_us_range": [
+        2139.678,
+        2208.388
+      ],
+      "errors": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 7.03515625,
+      "proxy_cpu_seconds_median": 0.042405,
+      "driver_cpu_seconds_median": 0.05412399999999999
+    }
+  ],
+  "finished_utc": "2026-12-09T14:42:09.038580+00:00",
+  "status": "complete"
+}

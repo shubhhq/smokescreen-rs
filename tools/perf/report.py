@@ -33,10 +33,16 @@ def main():
         go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
         ratio = f"{rust['operations_per_second']/go['operations_per_second']:.2f}×" if go["comparison_valid"] and rust["comparison_valid"] else "—"
         lines.append(f"| {case['id']} | {rate(go)} | {rate(rust)} | {ratio} | {p99(go)} | {p99(rust)} |")
+    linux = data["environment"]["platform"].lower().startswith("linux")
+    rss_usable = not linux or all(row.get("proxy_resource", {}).get("rss_method") == "proc-VmHWM-before-shutdown" for row in data["trials"] if row["implementation"] != "direct")
     lines += ["", "## Resource use", "", "Peak RSS is the maximum executed-process VmHWM before shutdown across repetitions on Linux (wait4 on macOS). CPU is median lifetime user+system seconds; it includes startup, warmup and teardown, not just the measured window. Linux wait4 RSS retains an inherited launcher floor and is stored only as raw diagnostic evidence; it is not used for proxy memory comparisons. Origin and driver resources are retained in JSON. These are not allocation counts or steady-state footprints.", "", "| Scenario | Go peak RSS MiB | Rust peak RSS MiB | Go CPU seconds | Rust CPU seconds |", "| --- | ---: | ---: | ---: | ---: |"]
+    def rss(row):
+        return f"{row['proxy_peak_rss_mib']:.1f}" if rss_usable and row["proxy_peak_rss_mib"] is not None else "unavailable"
     for case in matrix["cases"]:
         go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
-        lines.append(f"| {case['id']} | {go['proxy_peak_rss_mib']:.1f} | {rust['proxy_peak_rss_mib']:.1f} | {go['proxy_cpu_seconds_median']:.3f} | {rust['proxy_cpu_seconds_median']:.3f} |")
+        lines.append(f"| {case['id']} | {rss(go)} | {rss(rust)} | {go['proxy_cpu_seconds_median']:.3f} | {rust['proxy_cpu_seconds_median']:.3f} |")
+    if not rss_usable:
+        lines += ["", "RSS measurements in this older run are unusable: wait4 retained the launcher's pre-exec memory floor. Raw values are preserved for diagnosis, excluded from all memory comparisons.", ""]
     lines += ["", "## Interpretation and next measurements", "", "Inspect overlapping ranges before interpreting a median ratio. Large fresh-connection tails can reflect localhost TCP resource pressure; a correct response alone does not prove a stable throughput sample. Native Go pooling and matched fresh-upstream profiles answer different questions. INFO logging uses each implementation's own log format/buffering to regular files, not equal-byte log workloads.", "", "Next: diagnose any error phases, repeat unstable rows with isolated/time-based runs and host networking evidence, then use independent load/origin hosts with representative DNS, TLS, ACL sizes and sustained concurrency sweeps. Set regression budgets only after those measurements stabilize. The earlier aborted attempts remain in the artifact directory and are not merged into this run's summary.", "", "## Environment", "", "```text", data["environment"]["platform"], data["environment"].get("hardware", ""), data["environment"].get("os", ""), data["environment"]["go"], data["environment"]["rustc"], "```", ""]
     output = args.results.parent
     (output / "report.md").write_text("\n".join(lines))
@@ -45,6 +51,7 @@ def main():
         if row["implementation"] == "direct":
             continue
         row = dict(row)
+        row["rss_usable"] = rss_usable and row["proxy_peak_rss_mib"] is not None
         row["durations"] = [trial["elapsed_seconds"] for trial in data["trials"] if trial["case_id"] == row["case_id"] and trial["implementation"] == row["implementation"] and trial["elapsed_seconds"] is not None]
         rows.append(row)
     chart = {"cases": matrix["cases"], "summary": rows, "requests": matrix["requests_per_trial"], "repetitions": matrix["repetitions"]}

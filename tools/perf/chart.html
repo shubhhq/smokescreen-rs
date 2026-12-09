@@ -7,8 +7,8 @@
 #proxy-perf .perf-chart .grid { stroke:var(--border); stroke-width:1; pointer-events:none; }
 #proxy-perf .perf-chart .range { stroke:var(--foreground); stroke-width:1; pointer-events:none; }
 #proxy-perf .perf-chart .invalid { fill:var(--destructive); }
-#proxy-perf .perf-chart .bar { transition:width .25s ease; }
-@media(prefers-reduced-motion:reduce) { #proxy-perf .perf-chart .bar { transition:none; } }
+#proxy-perf.perf-animate .perf-chart .bar { transition:width .25s ease; }
+@media(prefers-reduced-motion:reduce) { #proxy-perf.perf-animate .perf-chart .bar { transition:none; } }
 </style>
 <section id="proxy-perf">
   <label class="form-label" for="perf-metric">Go / Rust local performance</label>
@@ -84,16 +84,16 @@
     const key=select.value, setting=metrics[key];
     const width=Math.max(280,root.getBoundingClientRect().width);
     const left=42, right=width-96, span=Math.max(100,right-left);
-    const maximum=Math.max(1,...groups.filter(g=>g.row?.comparison_valid).map(g=>setting.range?g.row[setting.range][1]:g.row[key]));
+    const maximum=Math.max(1,...groups.filter(g=>g.row?.comparison_valid && (key!=='proxy_peak_rss_mib' || g.row.rss_usable)).map(g=>setting.range?g.row[setting.range][1]:g.row[key]));
     const ceiling=maximum*1.03;
     svg.setAttribute('width',String(width));
     groups.forEach(g=>{
       const row=g.row;
       g.value.setAttribute('x',String(width-1));
-      const valid=row?.comparison_valid;
+      const valid=row?.comparison_valid && (key!=='proxy_peak_rss_mib' || row.rss_usable);
       g.bar.setAttribute('width',valid?String(span*row[key]/ceiling):'0');
       for(const node of [g.range,g.low,g.high]) node.style.display=valid && setting.range?'':'none';
-      g.value.textContent=valid?number.format(row[key]):`${row?.valid_trials || 0}/${data.repetitions} valid`;
+      g.value.textContent=valid?number.format(row[key]):(key==='proxy_peak_rss_mib' && !row?.rss_usable ? 'unavailable' : `${row?.valid_trials || 0}/${data.repetitions} valid`);
       g.value.setAttribute('class',valid?'':'invalid');
       if(!valid)return;
       const bounds=setting.range?row[setting.range]:[row[key],row[key]];
@@ -103,11 +103,11 @@
       const tooltip=`${labels[row.case_id]} · ${names[row.implementation]}: ${number.format(row[key])} ${setting.unit}; trial range ${number.format(bounds[0])}–${number.format(bounds[1])}. ${data.requests} measured operations per trial; measured durations ${row.durations.map(v=>v.toFixed(3)).join(', ')} seconds.`;
       g.bar.setAttribute('data-tooltip',tooltip);g.bar.setAttribute('aria-label',tooltip);
     });
-    ticks.forEach((tick,i)=>{const x=left+span*i/4;tick.line.setAttribute('x1',String(x));tick.line.setAttribute('x2',String(x));tick.text.setAttribute('x',String(x));tick.text.textContent=number.format(ceiling*i/4);});
+    ticks.forEach((tick,i)=>{tick.line.style.display=width<480 && i%2?'none':'';tick.text.style.display=width<480 && i%2?'none':'';const x=left+span*i/4;tick.line.setAttribute('x1',String(x));tick.line.setAttribute('x2',String(x));tick.text.setAttribute('x',String(x));tick.text.textContent=number.format(ceiling*i/4);});
     axis.setAttribute('x',String(left+span/2));axis.textContent=setting.unit;
-    meta.textContent=key==='proxy_peak_rss_mib'?`Maximum process-lifetime RSS across ${data.repetitions} trials · startup and warmup included`:`Median of ${data.repetitions} trials · whiskers = min/max, not confidence intervals · local closed-loop screen`;
+    meta.textContent=key==='proxy_peak_rss_mib'?`Executed-process peak RSS before shutdown · max of ${data.repetitions} trials`:`${data.requests.toLocaleString()} ops/trial · median of ${data.repetitions} trials · whiskers = min/max, not confidence intervals`;
   }
-  select.addEventListener('change',draw);
+  select.addEventListener('change',()=>{ root.classList.add('perf-animate'); draw(); });
   new ResizeObserver(draw).observe(root);
   draw();
 })();
