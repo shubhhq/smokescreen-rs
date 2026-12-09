@@ -277,8 +277,11 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             if complete:
                 complete = metrics["successes"] + metrics["errors"] == metrics["admitted"] and metrics["admitted"] + metrics["overload_dropped"] + metrics["scheduler_missed"] + metrics.get("unmeasured_operations", 0) == requests
             metrics["offered_load_achieved"] = metrics.get("scheduler_missed") == 0
-        if mtls and not open_loop:
-            expected_handshakes = case["concurrency"] if case["reuse"] else requests + warmup
+        if mtls:
+            if open_loop:
+                expected_handshakes = metrics.get("admitted", 0) + metrics.get("warmup_successes", 0)
+            else:
+                expected_handshakes = case["concurrency"] if case["reuse"] else requests + warmup
             metrics["expected_tls_handshakes"] = expected_handshakes
             complete = complete and metrics.get("tls_handshakes") == expected_handshakes
         metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and complete and metrics.get("unmeasured_operations", 0) == 0
