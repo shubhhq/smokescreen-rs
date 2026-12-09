@@ -68,12 +68,15 @@ async fn chunked_upload_and_large_response_stream_before_origin_finishes() {
             Proxy::new(LocalOnly(origin_address.port()), Limits { shutdown_grace: Duration::ZERO, ..Limits::default() }).serve(listener, async { let _ = stopped.await; }).await.unwrap();
         });
         let (release_tail, tail_ready) = oneshot::channel();
+        let (first_uploaded, first_received) = oneshot::channel();
         let upstream = tokio::spawn(async move {
             let (mut stream, _) = origin.accept().await.unwrap();
             let header = headers(&mut stream).await.to_lowercase();
             assert!(header.starts_with("post /upload http/1.1\r\n"));
             assert!(header.contains("transfer-encoding: chunked\r\n"));
-            let mut uploaded = 0;
+            let mut uploaded = chunk(&mut stream, b'u').await.unwrap();
+            assert!(uploaded > 0);
+            first_uploaded.send(()).unwrap();
             loop { let size = chunk(&mut stream, b'u').await.unwrap(); if size == 0 { break; } uploaded += size; }
             assert_eq!(uploaded, CHUNK_BYTES * UPLOAD_CHUNKS);
             stream.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").await.unwrap();
@@ -89,7 +92,10 @@ async fn chunked_upload_and_large_response_stream_before_origin_finishes() {
         let mut client = TcpStream::connect(proxy_address).await.unwrap();
         client.write_all(format!("POST http://{origin_address}/upload HTTP/1.1\r\nHost: {origin_address}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
         let upload = [b'u'; CHUNK_BYTES];
-        for _ in 0..UPLOAD_CHUNKS {
+        client.write_all(b"2000\r\n").await.unwrap(); client.write_all(&upload).await.unwrap(); client.write_all(b"\r\n").await.unwrap();
+        // A whole-upload buffer cannot forward this chunk until the tail arrives.
+        first_received.await.unwrap();
+        for _ in 1..UPLOAD_CHUNKS {
             client.write_all(b"2000\r\n").await.unwrap(); client.write_all(&upload).await.unwrap(); client.write_all(b"\r\n").await.unwrap();
         }
         client.write_all(b"0\r\n\r\n").await.unwrap();
@@ -100,5 +106,5 @@ async fn chunked_upload_and_large_response_stream_before_origin_finishes() {
         loop { let size = chunk(&mut client, b'd').await.unwrap(); if size == 0 { break; } downloaded += size; }
         assert_eq!(downloaded, CHUNK_BYTES * RESPONSE_CHUNKS);
         upstream.await.unwrap(); drop(client); stop.send(()).unwrap(); proxy.await.unwrap();
-    }).await.expect("streaming proxy stalled or buffered a response body");
+    }).await.expect("streaming proxy stalled or buffered an upload/response body");
 }
