@@ -8,7 +8,7 @@ The validated **1,000-operation screen** completed all 99 trials with zero error
 - [5,000-operation CI run and complete logs/artifact](https://github.com/shubhhq/smokescreen-rs/actions/runs/48324118891).
 - [Mac attempt ledger](2026-12-09-linux-5000/local-attempts.json): partial attempts with large variance, a Rust 502 and later Go/Rust payload/EOF timeouts. Full local logs remain under `artifacts/perf/2026-12-09-matrix*` in the active checkout.
 
-The Go proxy, Rust proxy and load-generator SHA-256 hashes are identical between the two Linux runs. The second run changes the sample budget and corrects RSS measurement; it does not change either proxy. The underlying cause of failures at the larger budget is unresolved. No kernel settings were changed. A smaller successful screen does not erase those failures or establish sustained reliability.
+The Go proxy, Rust proxy and load-generator SHA-256 hashes are identical between the two Linux runs. The second run changes the sample budget and corrects RSS measurement; it does not change either proxy. The subsequent [instrumented saturation run and headroom control](2026-12-09-conntrack-control/README.md) identified conntrack exhaustion as the captured Linux failure mode. Earlier Mac failures remain unclassified. No kernel settings were changed. A smaller successful screen does not erase those failures or establish sustained reliability.
 
 ## Example measurements from the validated screen
 
@@ -25,4 +25,6 @@ Executed-proxy peak RSS across scenarios was 16.2–24.2 MiB for Go and 6.2–13
 
 See [the harness](../../tools/perf/README.md) and [matrix](../../tools/perf/matrix.json). `gh workflow run perf.yml --ref main -f requests=1000` repeats the successful screening budget; `requests=5000` retains the larger stress screen. All artifacts record exact source pins, toolchains, binary hashes and per-trial outcomes.
 
-Next investigate the larger-budget failures with per-trial TCP/socket/conntrack telemetry and a direct-origin control, add bounded trial cancellation, then move to longer open-loop runs on separate driver/origin hosts with representative TLS/mTLS, DNS and ACL sizes. Establish regression budgets after those measurements stabilize. Do not optimize away identity isolation or DNS/IP enforcement to improve these scores.
+Bounded trial cancellation, kernel/process telemetry and the conntrack-headroom control are now implemented. Next move to time-based/open-loop runs on separate driver/origin hosts with representative TLS/mTLS, DNS and ACL sizes. Establish regression budgets after those measurements stabilize. Do not optimize away identity isolation or DNS/IP enforcement to improve these scores.
+
+The [larger headroom-control run](2026-12-09-conntrack-control/README.md) completed 99/99 trials without errors, using identical binaries and unchanged kernel limits; its 205 seconds of explicit inter-trial waits make it a diagnostic control, not a sustained-throughput result.

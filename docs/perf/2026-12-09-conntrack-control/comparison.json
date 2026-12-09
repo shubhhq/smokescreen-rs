@@ -1,0 +1,38 @@
+{
+  "baseline_run": "https://github.com/shubhhq/smokescreen-rs/actions/runs/48329142338",
+  "control_run": "https://github.com/shubhhq/smokescreen-rs/actions/runs/48331353098",
+  "identical_binaries": true,
+  "binary_sha256": {
+    "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+    "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+    "io": "5415afaaaf0fbaa77e7d7607d990c380141fb60bfaf99e3af6cf1d391b16c156"
+  },
+  "runs": [
+    {
+      "name": "unguarded",
+      "trials": 99,
+      "invalid": 14,
+      "errors": 16,
+      "unmeasured": 62070,
+      "conntrack_capacity": [
+        262144
+      ],
+      "maximum_recorded_conntrack": 262144,
+      "tcp_time_wait_overflows": 558243,
+      "headroom_wait_seconds": 0
+    },
+    {
+      "name": "measured-headroom",
+      "trials": 99,
+      "invalid": 0,
+      "errors": 0,
+      "unmeasured": 0,
+      "conntrack_capacity": [
+        262144
+      ],
+      "maximum_recorded_conntrack": 258779,
+      "tcp_time_wait_overflows": 684615,
+      "headroom_wait_seconds": 205.08006749900076
+    }
+  ]
+}

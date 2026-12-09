@@ -1,0 +1,36 @@
+<section id="conntrack-control" data-viz-composition>
+  <div data-viz-container></div>
+  <script type="application/json" data-viz-chart>
+    {
+      "id":"conntrack-control-result",
+      "title":"Invalid trials · 99 trials per run",
+      "description":"5,000 measured operations per trial · identical binaries · unchanged kernel limits",
+      "height":280,
+      "spec":{
+        "type":"bar","x":"run","y":"invalid","yLabel":"Invalid trials",
+        "showValues":true,"startAtZero":true,"yDomain":[0,16],
+        "tooltipFields":[{"field":"trials","label":"Trials represented"}]
+      },
+      "columns":["run","invalid","trials"],
+      "rows":[["No flow-table pacing",14,99],["Wait for headroom",0,99]],
+      "breakdowns":[{
+        "label":"Implementation","series":"implementation",
+        "columns":["run","implementation","invalid","trials"],
+        "rows":[
+          ["No flow-table pacing","Go",6,36],
+          ["No flow-table pacing","Rust",5,36],
+          ["No flow-table pacing","Direct origin",3,27],
+          ["Wait for headroom","Go",0,36],
+          ["Wait for headroom","Rust",0,36],
+          ["Wait for headroom","Direct origin",0,27]
+        ]
+      }]
+    }
+  </script>
+</section>
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.10.3/element.js";
+  const root = document.getElementById("conntrack-control");
+  const config = JSON.parse(root.querySelector("[data-viz-chart]").textContent);
+  mountChart(root.querySelector("[data-viz-container]"), config);
+</script>
