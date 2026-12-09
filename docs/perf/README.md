@@ -28,3 +28,7 @@ See [the harness](../../tools/perf/README.md) and [matrix](../../tools/perf/matr
 Bounded trial cancellation, kernel/process telemetry and the conntrack-headroom control are now implemented. Next move to time-based/open-loop runs on separate driver/origin hosts with representative TLS/mTLS, DNS and ACL sizes. Establish regression budgets after those measurements stabilize. Do not optimize away identity isolation or DNS/IP enforcement to improve these scores.
 
 The [larger headroom-control run](2026-12-09-conntrack-control/README.md) completed 99/99 trials without errors, using identical binaries and unchanged kernel limits; its 205 seconds of explicit inter-trial waits make it a diagnostic control, not a sustained-throughput result.
+
+## Fixed-rate follow-up
+
+[Open-loop results](2026-12-09-open-loop/README.md): 18/18 measurements, zero request errors. At 500 offered requests/s both proxies completed every arrival; median completed p99 was 1.99 ms for Go and 1.29 ms for Rust. At 1,000/s all paths missed scheduling deadlines, including direct origin, so that rate cannot establish proxy capacity. Raw arrival counts and completed-only latency are published together. Independent-host and broader workload qualification remain open.
