@@ -2,6 +2,12 @@ name: Performance evaluation
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        description: Load model
+        default: counted
+        required: true
+        type: choice
+        options: [counted, open-loop]
       requests:
         description: Measured operations per trial
         default: '5000'
@@ -38,7 +44,24 @@ jobs:
         with:
           go-version-file: .compat-upstreams/smokescreen/go.mod
           cache-dependency-path: .compat-upstreams/smokescreen/go.sum
-      - run: python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix --requests "${{ inputs.requests }}" ${{ inputs.guard_conntrack && '--guard-conntrack' || '' }}
+      - name: Run selected performance profile
+        env:
+          PERF_PROFILE: ${{ inputs.profile }}
+          PERF_REQUESTS: ${{ inputs.requests }}
+          PERF_GUARD: ${{ inputs.guard_conntrack }}
+        run: |
+          perf_args=()
+          if [[ "$PERF_PROFILE" == "open-loop" ]]
+          then
+            perf_args+=(--matrix tools/perf/open-loop.json)
+          else
+            perf_args+=(--requests "$PERF_REQUESTS")
+          fi
+          if [[ "$PERF_GUARD" == "true" ]]
+          then
+            perf_args+=(--guard-conntrack)
+          fi
+          python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix "${perf_args[@]}"
       - run: python3 tools/perf/report.py artifacts/perf/linux-matrix/results.json
       - run: python3 tools/perf/diagnose.py artifacts/perf/linux-matrix/results.json
       - uses: actions/upload-artifact@v4

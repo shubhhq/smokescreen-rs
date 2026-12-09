@@ -11,7 +11,7 @@ use std::{
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
-    sync::Barrier,
+    sync::{Barrier, Semaphore, mpsc},
     task::JoinSet,
     time::timeout,
 };
@@ -379,6 +379,248 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
     }
     Ok(())
 }
+
+#[derive(Default)]
+struct ArrivalCounts {
+    admitted: usize,
+    overload_dropped: usize,
+    scheduler_missed: usize,
+    unissued: usize,
+    max_lag_ns: u64,
+}
+struct Completion {
+    latency_ns: u64,
+    service_ns: u64,
+    lag_ns: u64,
+    error: Option<String>,
+}
+struct OpenLoopSample {
+    counts: ArrivalCounts,
+    latency: Vec<u64>,
+    service: Vec<u64>,
+    errors: usize,
+    elapsed: f64,
+    max_admitted_lag_ns: u64,
+}
+
+async fn open_loop_phase(
+    case: Case,
+    request: Arc<[u8]>,
+    concurrency: usize,
+    rate: u64,
+    seconds: u64,
+) -> Result<OpenLoopSample, ErrorBox> {
+    let planned = (rate * seconds) as usize;
+    let start = Instant::now() + Duration::from_millis(20);
+    let failed = Arc::new(AtomicBool::new(false));
+    let clock_failed = failed.clone();
+    let capacity = Arc::new(Semaphore::new(concurrency));
+    let (send, mut receive) = mpsc::channel(concurrency);
+    // One scheduling thread, not one OS thread per request. Arrival timing is
+    // independent of completions; OS wake-up lateness is recorded explicitly.
+    let clock = std::thread::spawn(move || {
+        let mut counts = ArrivalCounts::default();
+        let period = Duration::from_secs_f64(1.0 / rate as f64);
+        for index in 0..planned {
+            if clock_failed.load(Ordering::Relaxed) {
+                break;
+            }
+            let due = start + Duration::from_secs_f64(index as f64 / rate as f64);
+            std::thread::sleep(due.saturating_duration_since(Instant::now()));
+            if clock_failed.load(Ordering::Relaxed) {
+                break;
+            }
+            let lag = Instant::now().saturating_duration_since(due);
+            counts.max_lag_ns = counts.max_lag_ns.max(lag.as_nanos() as u64);
+            // Do not turn overdue arrivals into a catch-up burst, or silently
+            // throttle them to the speed of completed requests.
+            if lag >= period {
+                counts.scheduler_missed += 1;
+                continue;
+            }
+            match capacity.clone().try_acquire_owned() {
+                Ok(permit) => {
+                    if send.try_send((due, permit)).is_err() {
+                        break;
+                    }
+                    counts.admitted += 1;
+                }
+                Err(_) => counts.overload_dropped += 1,
+            }
+        }
+        counts.unissued =
+            planned - counts.admitted - counts.overload_dropped - counts.scheduler_missed;
+        if !clock_failed.load(Ordering::Relaxed) {
+            std::thread::sleep(
+                (start + Duration::from_secs(seconds)).saturating_duration_since(Instant::now()),
+            );
+        }
+        counts
+    });
+    let mut tasks = JoinSet::new();
+    let mut receiving = true;
+    let mut latency = Vec::with_capacity(planned);
+    let mut service = Vec::with_capacity(planned);
+    let mut errors = 0;
+    let mut max_admitted_lag_ns = 0;
+    while receiving || !tasks.is_empty() {
+        tokio::select! {
+            arrival = receive.recv(), if receiving => {
+                if let Some((due, permit)) = arrival {
+                    let case = case.clone(); let request = request.clone();
+                    tasks.spawn(async move {
+                        let _permit = permit;
+                        let actual = Instant::now();
+                        let mut connection = None;
+                        let mut phase = "start";
+                        let result = timeout(Duration::from_secs(10), operation(&case, &mut connection, &request, &mut phase)).await;
+                        let error = match result { Ok(Ok(())) => None, other => Some(format!("during {phase}: {other:?}")) };
+                        Completion { latency_ns: due.elapsed().as_nanos() as u64, service_ns: actual.elapsed().as_nanos() as u64, lag_ns: actual.saturating_duration_since(due).as_nanos() as u64, error }
+                    });
+                } else { receiving = false; }
+            }
+            Some(result) = tasks.join_next(), if !tasks.is_empty() => {
+                let completion = result?;
+                max_admitted_lag_ns = max_admitted_lag_ns.max(completion.lag_ns);
+                if let Some(error) = completion.error {
+                    if errors == 0 { eprintln!("open-loop request failed {error}"); }
+                    errors += 1;
+                    failed.store(true, Ordering::Relaxed);
+                } else {
+                    latency.push(completion.latency_ns); service.push(completion.service_ns);
+                }
+            }
+        }
+    }
+    let counts = clock.join().map_err(|_| "arrival scheduler panicked")?;
+    latency.sort_unstable();
+    service.sort_unstable();
+    Ok(OpenLoopSample {
+        counts,
+        latency,
+        service,
+        errors,
+        elapsed: start.elapsed().as_secs_f64(),
+        max_admitted_lag_ns,
+    })
+}
+// JSON literal: absent completed observations are unknown, never zero latency.
+fn sample_percentile(values: &[u64], percent: usize) -> String {
+    if values.is_empty() {
+        "null".into()
+    } else {
+        (values[((values.len() * percent).div_ceil(100)).saturating_sub(1)] as f64 / 1000.0)
+            .to_string()
+    }
+}
+async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
+    if args.len() != 11 {
+        return Err("open-loop <target> <origin-port> <http|echo|deny> <direct|proxy> <response> <upload> <concurrency> <seconds> <rate> <warmup-seconds> <status>".into());
+    }
+    let target = args[0].parse()?;
+    let origin_port = args[1].parse()?;
+    let protocol = args[2].clone();
+    if !["http", "echo", "deny"].contains(&protocol.as_str()) {
+        return Err("invalid protocol".into());
+    }
+    let proxied = match args[3].as_str() {
+        "proxy" => true,
+        "direct" => false,
+        _ => return Err("invalid route".into()),
+    };
+    let response: usize = args[4].parse()?;
+    let upload: usize = args[5].parse()?;
+    let concurrency: usize = args[6].parse()?;
+    let seconds: u64 = args[7].parse()?;
+    let rate: u64 = args[8].parse()?;
+    let warmup: u64 = args[9].parse()?;
+    let status = args[10].parse()?;
+    if concurrency == 0
+        || concurrency > 1024
+        || seconds == 0
+        || seconds > 120
+        || warmup > 30
+        || rate == 0
+        || rate > 100_000
+        || rate * seconds > 1_000_000
+        || rate * warmup > 1_000_000
+        || response > 16 * 1024 * 1024
+        || upload > 16 * 1024 * 1024
+    {
+        return Err("open-loop bounds exceeded".into());
+    }
+    let host = if protocol == "deny" {
+        "blocked.test"
+    } else {
+        "origin.test"
+    };
+    let path = if proxied {
+        format!("http://{host}:{origin_port}/")
+    } else {
+        "/".into()
+    };
+    let request: Arc<[u8]> = format!("{} {path} HTTP/1.1\r\nHost: {host}:{origin_port}\r\nContent-Length: {upload}\r\nConnection: close\r\n\r\n", if upload == 0 { "GET" } else { "POST" }).into_bytes().into();
+    let case = Case {
+        target,
+        origin_port,
+        protocol,
+        proxied,
+        reuse: false,
+        response,
+        upload: vec![b'x'; upload].into(),
+        status,
+    };
+    let mut warmup_successes = 0;
+    let mut warmup_dropped = 0;
+    let mut warmup_missed = 0;
+    if warmup > 0 {
+        let sample =
+            open_loop_phase(case.clone(), request.clone(), concurrency, rate, warmup).await?;
+        if sample.errors != 0 || sample.counts.unissued != 0 || sample.latency.is_empty() {
+            return Err("open-loop warmup failed; measurement was not started".into());
+        }
+        warmup_successes = sample.latency.len();
+        warmup_dropped = sample.counts.overload_dropped;
+        warmup_missed = sample.counts.scheduler_missed;
+    }
+    let sample = open_loop_phase(case.clone(), request, concurrency, rate, seconds).await?;
+    let planned = rate * seconds;
+    let successes = sample.latency.len();
+    let counts = &sample.counts;
+    let payload = if case.protocol == "echo" {
+        upload * 2
+    } else {
+        response + upload
+    };
+    println!(
+        "{{\"load_model\":\"open-loop\",\"warmup_successes\":{warmup_successes},\"warmup_overload_dropped\":{warmup_dropped},\"warmup_scheduler_missed\":{warmup_missed},\"requests\":{planned},\"warmup_requests\":{},\"offered_rate\":{rate},\"window_seconds\":{seconds},\"admitted\":{},\"overload_dropped\":{},\"scheduler_missed\":{},\"unmeasured_operations\":{},\"successes\":{successes},\"errors\":{},\"elapsed_seconds\":{},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"service_p99_us\":{},\"max_us\":{},\"max_scheduler_lag_us\":{},\"max_admitted_lag_us\":{}}}",
+        rate * warmup,
+        counts.admitted,
+        counts.overload_dropped,
+        counts.scheduler_missed,
+        counts.unissued,
+        sample.errors,
+        sample.elapsed,
+        successes as f64 / sample.elapsed,
+        successes as f64 * payload as f64 / 1048576.0 / sample.elapsed,
+        sample_percentile(&sample.latency, 50),
+        sample_percentile(&sample.latency, 95),
+        sample_percentile(&sample.latency, 99),
+        sample_percentile(&sample.service, 99),
+        sample_percentile(&sample.latency, 100),
+        counts.max_lag_ns as f64 / 1000.0,
+        if counts.admitted > 0 {
+            (sample.max_admitted_lag_ns as f64 / 1000.0).to_string()
+        } else {
+            "null".into()
+        }
+    );
+    if sample.errors > 0 || counts.unissued > 0 {
+        return Err("open-loop trial did not finish all planned arrivals".into());
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), ErrorBox> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -387,6 +629,7 @@ async fn main() -> Result<(), ErrorBox> {
             origin(&args[1], args[2].parse()?, args[3] == "close").await
         }
         Some("drive") => drive(&args[1..]).await,
+        Some("open-loop") => drive_open_loop(&args[1..]).await,
         _ => Err("expected origin <http|echo> <response-bytes> <close|keep> or drive ...".into()),
     }
 }

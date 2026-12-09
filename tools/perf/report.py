@@ -14,6 +14,11 @@ def main():
     data = json.loads(args.results.read_text())
     if not data.get("finished_utc"):
         raise RuntimeError("evaluation has not finished; do not report partial trials as complete")
+    if data["matrix"].get("kind") == "open-loop":
+        from open_loop_report import write_report
+        write_report(data, args.results.parent)
+        print(args.results.parent / "report.md")
+        return
     matrix = data["matrix"]
     expected = sum((2 + int(c["direct_baseline"])) * matrix["repetitions"] for c in matrix["cases"])
     if len(data["trials"]) != expected:

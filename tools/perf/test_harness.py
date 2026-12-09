@@ -71,6 +71,44 @@ class Bounds(unittest.TestCase):
             for connection in connections:
                 connection.close()
 
+    def test_open_loop_keeps_offering_arrivals_when_origin_is_slow(self):
+        metadata = json.loads(run.info(["cargo", "metadata", "--no-deps", "--format-version=1"]))
+        binary = Path(metadata["target_directory"]) / "release/examples/perf_io"
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0)); listener.listen(); listener.settimeout(0.1)
+        port = listener.getsockname()[1]
+        stop = threading.Event()
+        def slow_origin():
+            while not stop.is_set():
+                try:
+                    connection, _ = listener.accept()
+                except socket.timeout:
+                    continue
+                with connection:
+                    connection.settimeout(1)
+                    request = b""
+                    while not request.endswith(b"\r\n\r\n"):
+                        chunk = connection.recv(1)
+                        if not chunk: break
+                        request += chunk
+                    time.sleep(0.05)
+                    connection.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx")
+        server = threading.Thread(target=slow_origin); server.start()
+        try:
+            result = subprocess.run([str(binary), "open-loop", f"127.0.0.1:{port}", str(port), "http", "direct", "1", "0", "1", "1", "100", "0", "200"], capture_output=True, text=True, timeout=4)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            measured = json.loads(result.stdout)
+            self.assertEqual(measured["requests"], 100)
+            self.assertEqual(measured["successes"], measured["admitted"])
+            self.assertEqual(measured["admitted"] + measured["overload_dropped"] + measured["scheduler_missed"] + measured["unmeasured_operations"], 100)
+            self.assertGreater(measured["overload_dropped"], 0)
+            self.assertEqual(measured["errors"], 0)
+            self.assertEqual(measured["unmeasured_operations"], 0)
+            self.assertGreater(measured["p99_us"], 40000)
+            self.assertGreaterEqual(measured["elapsed_seconds"], 1)
+        finally:
+            stop.set(); server.join(); listener.close()
+
 
 if __name__ == "__main__":
     unittest.main()

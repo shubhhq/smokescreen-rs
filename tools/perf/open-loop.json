@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "kind": "open-loop",
+  "repetitions": 3,
+  "proxy_workers": 4,
+  "driver_workers": 2,
+  "origin_workers": 2,
+  "scheduler_threads": 1,
+  "cases": [
+    {
+      "id": "http-fresh-1m-c8-500rps",
+      "mode": "http",
+      "response_bytes": 1048576,
+      "upload_bytes": 0,
+      "concurrency": 8,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true,
+      "offered_rate": 500,
+      "duration_seconds": 15,
+      "warmup_seconds": 3
+    },
+    {
+      "id": "http-fresh-1m-c8-1000rps",
+      "mode": "http",
+      "response_bytes": 1048576,
+      "upload_bytes": 0,
+      "concurrency": 8,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true,
+      "offered_rate": 1000,
+      "duration_seconds": 15,
+      "warmup_seconds": 3
+    }
+  ]
+}

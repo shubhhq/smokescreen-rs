@@ -104,6 +104,12 @@ def build(upstream, goproxy, temp):
     return {"go": go, "rust": examples / "perf_proxy", "io": examples / "perf_io"}
 
 
+def operation_budget(matrix, case):
+    if matrix.get("kind") == "open-loop":
+        return case["offered_rate"] * case["duration_seconds"], case["offered_rate"] * case["warmup_seconds"]
+    return matrix["requests_per_trial"], matrix["warmup_requests_per_trial"]
+
+
 def port_pressure():
     if sys.platform != "darwin":
         return None
@@ -119,13 +125,14 @@ def port_pressure():
     return {"time_wait_local_ephemeral_ports": len(ports), "range_size": last - first + 1}
 
 
-def wait_for_ports(matrix):
+def wait_for_ports(matrix, case):
     # Read-only host guard. Never alter kernel settings or silently retry a bad
     # measurement. Reserve worst-case headroom for both fresh TCP legs.
     pressure = port_pressure()
     if pressure is None:
         return None
-    reserve = 2 * (matrix["requests_per_trial"] + matrix["warmup_requests_per_trial"]) + 1024
+    requests, warmup = operation_budget(matrix, case)
+    reserve = 2 * (requests + warmup) + 1024
     if reserve >= pressure["range_size"]:
         raise RuntimeError("request budget exceeds safe local ephemeral-port headroom")
     deadline = time.monotonic() + 45
@@ -147,7 +154,8 @@ def wait_for_conntrack(matrix, case, implementation):
     if not sys.platform.startswith("linux"):
         raise RuntimeError("conntrack headroom control requires Linux counters")
     legs = 1 if implementation == "direct" else 2
-    reserve = legs * (matrix["requests_per_trial"] + matrix["warmup_requests_per_trial"]) + 4 * case["concurrency"] + 1024
+    requests, warmup = operation_budget(matrix, case)
+    reserve = legs * (requests + warmup) + 4 * case["concurrency"] + 1024
     started = time.monotonic()
     announced = False
     while True:
@@ -176,6 +184,8 @@ def trial(case, implementation, repetition, matrix, binaries, out):
     origin = proxy = None
     handles = []
     metrics = {}
+    requests, warmup = operation_budget(matrix, case)
+    open_loop = matrix.get("kind") == "open-loop"
     try:
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
@@ -197,7 +207,10 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             proxy = subprocess.Popen(args, stdout=proxy_output, stderr=proxy_output, env=env)
             target = ready(proxy, proxy_log)
         expected = (407 if implementation == "go" else 403) if case["mode"] == "deny" else 200
-        args = [str(binaries["io"]), "drive", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", "reuse" if case["reuse"] else "fresh", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(matrix["requests_per_trial"]), str(matrix["warmup_requests_per_trial"]), str(expected)]
+        if open_loop:
+            args = [str(binaries["io"]), "open-loop", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(case["duration_seconds"]), str(case["offered_rate"]), str(case["warmup_seconds"]), str(expected)]
+        else:
+            args = [str(binaries["io"]), "drive", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", "reuse" if case["reuse"] else "fresh", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(requests), str(warmup), str(expected)]
         started = time.monotonic()
         error_log = prefix.with_suffix(".driver.log")
         with error_log.open("w") as errors:
@@ -217,10 +230,16 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         if stdout.strip():
             metrics.update(json.loads(stdout))
         else:
-            metrics.update(requests=matrix["requests_per_trial"], warmup_requests=matrix["warmup_requests_per_trial"], successes=0, errors=0, unmeasured_operations=matrix["requests_per_trial"], elapsed_seconds=None, operations_per_second=None, payload_mib_per_second=None, p50_us=None, p95_us=None, p99_us=None, max_us=None)
+            metrics.update(requests=requests, warmup_requests=warmup, successes=0, errors=0, unmeasured_operations=requests, elapsed_seconds=None, operations_per_second=None, payload_mib_per_second=None, p50_us=None, p95_us=None, p99_us=None, max_us=None)
         metrics["driver_lifetime_seconds"] = time.monotonic() - started
         metrics["driver_resource"] = driver_usage
-        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and metrics["successes"] == matrix["requests_per_trial"] and metrics.get("unmeasured_operations", 0) == 0
+        complete = metrics["successes"] == requests
+        if open_loop:
+            complete = all(key in metrics for key in ("admitted", "overload_dropped", "scheduler_missed"))
+            if complete:
+                complete = metrics["successes"] + metrics["errors"] == metrics["admitted"] and metrics["admitted"] + metrics["overload_dropped"] + metrics["scheduler_missed"] + metrics.get("unmeasured_operations", 0) == requests
+            metrics["offered_load_achieved"] = metrics.get("scheduler_missed") == 0
+        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and complete and metrics.get("unmeasured_operations", 0) == 0
         if not metrics["valid"]:
             metrics["failure"] = error_log.read_text()
             if driver_usage["watchdog_timed_out"]:
@@ -254,10 +273,18 @@ def summarize(data, out):
             values = [row[key] for row in rows if row[key] is not None]
             entry[key] = statistics.median(values) if values else None
             entry[key + "_range"] = [min(values), max(values)] if values else [None, None]
+        if data["matrix"].get("kind") == "open-loop":
+            for key in ("requests", "successes", "admitted", "overload_dropped", "scheduler_missed"):
+                entry[key] = sum(row.get(key, 0) for row in rows)
+            entry["offered_load_achieved"] = all(row.get("offered_load_achieved", False) for row in rows)
+            values = [row["service_p99_us"] for row in rows if row.get("service_p99_us") is not None]
+            entry["service_p99_us"] = statistics.median(values) if values else None
         entry["errors"] = sum(row["errors"] for row in rows)
         entry["unmeasured_operations"] = sum(row.get("unmeasured_operations", 0) for row in rows)
         entry["valid_trials"] = sum(row.get("valid", True) for row in rows)
         entry["comparison_valid"] = entry["valid_trials"] == data["matrix"]["repetitions"] and not entry["errors"]
+        if data["matrix"].get("kind") == "open-loop" and not entry["offered_load_achieved"]:
+            entry["comparison_valid"] = False
         if implementation != "direct":
             rss_values = [row["proxy_resource"]["peak_rss_mib"] for row in rows if row["proxy_resource"]["peak_rss_mib"] is not None]
             entry["proxy_peak_rss_mib"] = max(rss_values) if rss_values else None
@@ -273,6 +300,7 @@ def main():
     parser.add_argument("smokescreen", type=Path)
     parser.add_argument("goproxy", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--matrix", type=Path, default=ROOT / "tools/perf/matrix.json")
     parser.add_argument("--case", action="append", help="limit to case IDs (pilot only)")
     parser.add_argument("--requests", type=int)
     parser.add_argument("--trial-timeout", type=float, default=120)
@@ -282,7 +310,18 @@ def main():
     args = parser.parse_args()
     upstream = verify(args.smokescreen, SMOKESCREEN_PIN)
     goproxy = verify(args.goproxy, GOPROXY_PIN)
-    matrix = json.loads((ROOT / "tools/perf/matrix.json").read_text())
+    matrix = json.loads(args.matrix.read_text())
+    if matrix.get("kind") == "open-loop":
+        if args.requests is not None:
+            raise RuntimeError("open-loop rate/duration come from its matrix, not --requests")
+        for case in matrix["cases"]:
+            if case["reuse"]:
+                raise RuntimeError("open-loop qualification currently requires fresh connections")
+            rate, seconds, warmup = case["offered_rate"], case["duration_seconds"], case["warmup_seconds"]
+            if not all(type(value) is int for value in (rate, seconds, warmup)) or not 1 <= rate <= 100000 or not 1 <= seconds <= 120 or not 0 <= warmup <= 30 or max(rate * seconds, rate * warmup) > 1000000:
+                raise RuntimeError("invalid open-loop arrival budget")
+            if args.trial_timeout < seconds + warmup + 22:
+                raise RuntimeError("trial deadline must allow warmup, measurement and bounded in-flight draining")
     if not 0 < args.trial_timeout <= 600 or not 0 <= args.cooldown <= 120:
         raise RuntimeError("invalid trial timeout/cooldown")
     matrix["guard_conntrack"] = args.guard_conntrack
@@ -318,7 +357,7 @@ def main():
                     print(f"RUN {case['id']} {implementation} trial {repetition+1}/{matrix['repetitions']}", flush=True)
                     if data["trials"] and args.cooldown:
                         time.sleep(args.cooldown)
-                    pressure = wait_for_ports(matrix)
+                    pressure = wait_for_ports(matrix, case)
                     headroom = wait_for_conntrack(matrix, case, implementation)
                     try:
                         row = trial(case, implementation, repetition, matrix, binaries, out)
@@ -333,9 +372,12 @@ def main():
                     if row["operations_per_second"] is None:
                         print(f"  INVALID: warmup/process failure; {row.get('failure', '')}", flush=True)
                     else:
-                        print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
+                        latency = f"{row['p99_us']:.0f}" if row["p99_us"] is not None else "unavailable"
+                        print(f"  {row['operations_per_second']:.0f} ops/s, p99 {latency} us, errors {row['errors']}", flush=True)
     data["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     data["status"] = "complete" if all(row["valid"] for row in data["trials"]) else "complete_with_errors"
+    if data["status"] == "complete" and any(row.get("overload_dropped", 0) or row.get("scheduler_missed", 0) for row in data["trials"]):
+        data["status"] = "complete_with_loss"
     summarize(data, out)
     print(f"RESULTS {out / 'results.json'}", flush=True)
 
