@@ -67,7 +67,12 @@ async fn checked_body(stream: &mut BufReader<TcpStream>, length: usize) -> Resul
     }
     Ok(())
 }
-async fn origin(protocol: &str, bytes: usize, force_close: bool) -> Result<(), ErrorBox> {
+async fn origin(
+    protocol: &str,
+    bytes: usize,
+    force_close: bool,
+    delay: Duration,
+) -> Result<(), ErrorBox> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     println!("READY {}", listener.local_addr()?);
     let payload: Arc<[u8]> = vec![b'x'; bytes].into();
@@ -122,6 +127,9 @@ async fn origin(protocol: &str, bytes: usize, force_close: bool) -> Result<(), E
                 }
                 if checked_body(&mut stream, length).await.is_err() {
                     return;
+                }
+                if !delay.is_zero() {
+                    tokio::time::sleep(delay).await;
                 }
                 let header = format!(
                     "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: {}\r\n\r\n",
@@ -625,11 +633,15 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
 async fn main() -> Result<(), ErrorBox> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("origin") if args.len() == 4 => {
-            origin(&args[1], args[2].parse()?, args[3] == "close").await
+        Some("origin") if args.len() == 4 || args.len() == 5 => {
+            let delay_ms: u64 = args.get(4).map(|value| value.parse()).transpose()?.unwrap_or(0);
+            if delay_ms > 1000 || (args[1] == "echo" && delay_ms != 0) {
+                return Err("origin delay must be <=1000 ms and HTTP-only".into());
+            }
+            origin(&args[1], args[2].parse()?, args[3] == "close", Duration::from_millis(delay_ms)).await
         }
         Some("drive") => drive(&args[1..]).await,
         Some("open-loop") => drive_open_loop(&args[1..]).await,
-        _ => Err("expected origin <http|echo> <response-bytes> <close|keep> or drive ...".into()),
+        _ => Err("expected origin <http|echo> <response-bytes> <close|keep> [header-delay-ms] or drive ...".into()),
     }
 }

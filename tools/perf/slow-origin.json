@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "open-loop",
+  "repetitions": 3,
+  "proxy_workers": 4,
+  "driver_workers": 2,
+  "origin_workers": 2,
+  "scheduler_threads": 1,
+  "cases": [
+    {
+      "id": "http-slow-origin-100ms-20rps",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 4,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true,
+      "offered_rate": 20,
+      "duration_seconds": 10,
+      "warmup_seconds": 2,
+      "origin_header_delay_ms": 100
+    },
+    {
+      "id": "http-slow-origin-100ms-100rps",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 4,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true,
+      "offered_rate": 100,
+      "duration_seconds": 10,
+      "warmup_seconds": 2,
+      "origin_header_delay_ms": 100
+    }
+  ]
+}

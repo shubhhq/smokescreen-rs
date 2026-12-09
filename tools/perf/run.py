@@ -104,6 +104,13 @@ def build(upstream, goproxy, temp):
     return {"go": go, "rust": examples / "perf_proxy", "io": examples / "perf_io"}
 
 
+def origin_delay(case):
+    delay = case.get("origin_header_delay_ms", 0)
+    if type(delay) is not int or not 0 <= delay <= 1000 or (delay and case["mode"] != "http"):
+        raise RuntimeError("origin_header_delay_ms must be 0..1000 and HTTP-only")
+    return delay
+
+
 def policy_domains(case):
     count = case.get("policy_domain_count", 1)
     if type(count) is not int or not 1 <= count <= 10000:
@@ -200,7 +207,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
         env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["origin_workers"]))
-        origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"]), "close" if implementation != "direct" and case["upstream_pool"] == "matched" else "keep"], stdout=origin_output, stderr=origin_output, env=env)
+        origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"]), "close" if implementation != "direct" and case["upstream_pool"] == "matched" else "keep", str(origin_delay(case))], stdout=origin_output, stderr=origin_output, env=env)
         origin_address = ready(origin, origin_log)
         port = origin_address.rsplit(":", 1)[1]
         target = origin_address
@@ -331,6 +338,7 @@ def main():
             raise RuntimeError("open-loop rate/duration come from its matrix, not --requests")
         for case in matrix["cases"]:
             policy_domains(case)
+            origin_delay(case)
             if case["reuse"]:
                 raise RuntimeError("open-loop qualification currently requires fresh connections")
             rate, seconds, warmup = case["offered_rate"], case["duration_seconds"], case["warmup_seconds"]
