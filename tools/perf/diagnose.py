@@ -47,6 +47,8 @@ def main():
             count, cap = settings.get("nf_conntrack_count"), settings.get("nf_conntrack_max")
             if count is not None and cap is not None:
                 headrooms.append(cap - count)
+        conntrack_counts = [s.get("settings", {}).get("nf_conntrack_count") for s in samples]
+        conntrack_counts = [count for count in conntrack_counts if count is not None]
         cgroup_before = values(before.get("cpu", {}).get("cgroup_stat"))
         cgroup_after = values(after.get("cpu", {}).get("cgroup_stat"))
         row = {"case_id": trial["case_id"], "implementation": trial["implementation"],
@@ -59,6 +61,10 @@ def main():
                "peak_tcp_orphans": maximum(samples, "sockstat.TCP.orphan"),
                "peak_tcp_allocated": maximum(samples, "sockstat.TCP.alloc"),
                "minimum_conntrack_headroom": min(headrooms) if headrooms else None,
+               "conntrack_before": before.get("settings", {}).get("nf_conntrack_count"),
+               "conntrack_after": after.get("settings", {}).get("nf_conntrack_count"),
+               "conntrack_capacity": after.get("settings", {}).get("nf_conntrack_max"),
+               "maximum_conntrack_entries": max(conntrack_counts) if conntrack_counts else None,
                "cpu_throttled_usec": delta(cgroup_before, cgroup_after, "throttled_usec"),
                "cpu_throttled_periods": delta(cgroup_before, cgroup_after, "nr_throttled")}
         output.append(row)
