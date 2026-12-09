@@ -32,3 +32,8 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Fixed-rate follow-up
 
 [Open-loop results](2026-12-09-open-loop/README.md): 18/18 measurements, zero request errors. At 500 offered requests/s both proxies completed every arrival; median completed p99 was 1.99 ms for Go and 1.29 ms for Rust. At 1,000/s all paths missed scheduling deadlines, including direct origin, so that rate cannot establish proxy capacity. Raw arrival counts and completed-only latency are published together. Independent-host and broader workload qualification remain open.
+
+## Larger policies and slow origins
+
+- [Policy-size evaluation](2026-12-09-acl/README.md): 36/36 valid measurements, equal policy inputs, zero request errors. Go's 10,000-entry rows showed concurrency drops and missed arrivals; retain the generator limitation alongside completed-only latency.
+- [Slow-origin controls](2026-12-09-slow-origin/README.md): 18/18 valid measurements, zero errors or scheduler misses. The intentionally overloaded row produced identical admission loss in Go, Rust and direct origin.
