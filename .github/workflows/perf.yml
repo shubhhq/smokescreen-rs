@@ -1,6 +1,13 @@
 name: Performance evaluation
 on:
   workflow_dispatch:
+    inputs:
+      requests:
+        description: Measured operations per trial
+        default: '5000'
+        required: true
+        type: choice
+        options: ['1000', '5000']
 permissions:
   contents: read
 jobs:
@@ -26,7 +33,7 @@ jobs:
         with:
           go-version-file: .compat-upstreams/smokescreen/go.mod
           cache-dependency-path: .compat-upstreams/smokescreen/go.sum
-      - run: python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix
+      - run: python3 tools/perf/run.py .compat-upstreams/smokescreen .compat-upstreams/goproxy --out artifacts/perf/linux-matrix --requests "${{ inputs.requests }}"
       - run: python3 tools/perf/report.py artifacts/perf/linux-matrix/results.json
       - uses: actions/upload-artifact@v4
         if: always()

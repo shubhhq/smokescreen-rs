@@ -93,7 +93,7 @@
       const valid=row?.comparison_valid;
       g.bar.setAttribute('width',valid?String(span*row[key]/ceiling):'0');
       for(const node of [g.range,g.low,g.high]) node.style.display=valid && setting.range?'':'none';
-      g.value.textContent=valid?number.format(row[key]):`${row?.errors || 0} errors`;
+      g.value.textContent=valid?number.format(row[key]):`${row?.valid_trials || 0}/${data.repetitions} valid`;
       g.value.setAttribute('class',valid?'':'invalid');
       if(!valid)return;
       const bounds=setting.range?row[setting.range]:[row[key],row[key]];
@@ -105,7 +105,7 @@
     });
     ticks.forEach((tick,i)=>{const x=left+span*i/4;tick.line.setAttribute('x1',String(x));tick.line.setAttribute('x2',String(x));tick.text.setAttribute('x',String(x));tick.text.textContent=number.format(ceiling*i/4);});
     axis.setAttribute('x',String(left+span/2));axis.textContent=setting.unit;
-    meta.textContent=key==='proxy_peak_rss_mib'?'Maximum process-lifetime RSS across 3 trials · startup and warmup included':'Median of 3 trials · whiskers = min/max, not confidence intervals · local closed-loop screen';
+    meta.textContent=key==='proxy_peak_rss_mib'?`Maximum process-lifetime RSS across ${data.repetitions} trials · startup and warmup included`:`Median of ${data.repetitions} trials · whiskers = min/max, not confidence intervals · local closed-loop screen`;
   }
   select.addEventListener('change',draw);
   new ResizeObserver(draw).observe(root);

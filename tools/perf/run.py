@@ -35,13 +35,27 @@ def clean_env():
 
 
 def reap(process, stop=False):
+    # Linux wait4's maximum RSS can retain the Python launcher's pre-exec high
+    # water mark. Read the executed proxy's own high water mark before shutdown.
+    executable_rss = None
+    if sys.platform.startswith("linux") and stop:
+        try:
+            for line in Path(f"/proc/{process.pid}/status").read_text().splitlines():
+                if line.startswith("VmHWM:"):
+                    executable_rss = int(line.split()[1]) / 1024
+        except (FileNotFoundError, ProcessLookupError):
+            pass
     if stop:
         process.terminate()
     _, status, usage = os.wait4(process.pid, 0)
     process.returncode = os.waitstatus_to_exitcode(status)
     scale = 1048576 if sys.platform == "darwin" else 1024
+    raw_rss = usage.ru_maxrss / scale
     return {"exit_code": process.returncode, "user_seconds": usage.ru_utime,
-            "system_seconds": usage.ru_stime, "peak_rss_mib": usage.ru_maxrss / scale}
+            "system_seconds": usage.ru_stime,
+            "peak_rss_mib": executable_rss if sys.platform.startswith("linux") else raw_rss,
+            "wait4_peak_rss_mib": raw_rss,
+            "rss_method": "proc-VmHWM-before-shutdown" if executable_rss is not None else "wait4-preexec-floor-unusable" if sys.platform.startswith("linux") else "wait4"}
 
 
 def ready(process, log):
@@ -191,7 +205,8 @@ def summarize(data, out):
         entry["valid_trials"] = sum(row.get("valid", True) for row in rows)
         entry["comparison_valid"] = entry["valid_trials"] == data["matrix"]["repetitions"] and not entry["errors"]
         if implementation != "direct":
-            entry["proxy_peak_rss_mib"] = max(row["proxy_resource"]["peak_rss_mib"] for row in rows)
+            rss_values = [row["proxy_resource"]["peak_rss_mib"] for row in rows if row["proxy_resource"]["peak_rss_mib"] is not None]
+            entry["proxy_peak_rss_mib"] = max(rss_values) if rss_values else None
             entry["proxy_cpu_seconds_median"] = statistics.median(row["proxy_resource"]["user_seconds"] + row["proxy_resource"]["system_seconds"] for row in rows)
         entry["driver_cpu_seconds_median"] = statistics.median(row["driver_resource"]["user_seconds"] + row["driver_resource"]["system_seconds"] for row in rows)
         summary.append(entry)

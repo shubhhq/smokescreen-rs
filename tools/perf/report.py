@@ -33,7 +33,7 @@ def main():
         go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
         ratio = f"{rust['operations_per_second']/go['operations_per_second']:.2f}×" if go["comparison_valid"] and rust["comparison_valid"] else "—"
         lines.append(f"| {case['id']} | {rate(go)} | {rate(rust)} | {ratio} | {p99(go)} | {p99(rust)} |")
-    lines += ["", "## Resource use", "", "Peak RSS is the maximum of each proxy process's lifetime maximum across repetitions. CPU is median lifetime user+system seconds; it includes startup, warmup and teardown, not just the measured window. Origin and driver resources are retained in JSON. These are not allocation counts or steady-state footprints.", "", "| Scenario | Go peak RSS MiB | Rust peak RSS MiB | Go CPU seconds | Rust CPU seconds |", "| --- | ---: | ---: | ---: | ---: |"]
+    lines += ["", "## Resource use", "", "Peak RSS is the maximum executed-process VmHWM before shutdown across repetitions on Linux (wait4 on macOS). CPU is median lifetime user+system seconds; it includes startup, warmup and teardown, not just the measured window. Linux wait4 RSS retains an inherited launcher floor and is stored only as raw diagnostic evidence; it is not used for proxy memory comparisons. Origin and driver resources are retained in JSON. These are not allocation counts or steady-state footprints.", "", "| Scenario | Go peak RSS MiB | Rust peak RSS MiB | Go CPU seconds | Rust CPU seconds |", "| --- | ---: | ---: | ---: | ---: |"]
     for case in matrix["cases"]:
         go, rust = [lookup[(case["id"], impl)] for impl in ("go", "rust")]
         lines.append(f"| {case['id']} | {go['proxy_peak_rss_mib']:.1f} | {rust['proxy_peak_rss_mib']:.1f} | {go['proxy_cpu_seconds_median']:.3f} | {rust['proxy_cpu_seconds_median']:.3f} |")
@@ -47,7 +47,7 @@ def main():
         row = dict(row)
         row["durations"] = [trial["elapsed_seconds"] for trial in data["trials"] if trial["case_id"] == row["case_id"] and trial["implementation"] == row["implementation"] and trial["elapsed_seconds"] is not None]
         rows.append(row)
-    chart = {"cases": matrix["cases"], "summary": rows, "requests": matrix["requests_per_trial"]}
+    chart = {"cases": matrix["cases"], "summary": rows, "requests": matrix["requests_per_trial"], "repetitions": matrix["repetitions"]}
     fragment = (ROOT / "tools/perf/chart.html").read_text().replace("__DATA__", json.dumps(chart).replace("<", "\\u003c"))
     (output / "go-rust-performance.html").write_text(fragment)
     print(output / "report.md")

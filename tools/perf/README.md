@@ -35,3 +35,9 @@ Matched HTTP profiles disable Go's upstream connection pool because Rust does no
 - Resource figures are per-process lifetime CPU and peak RSS, including startup/warmup/teardown. They are not steady-state RSS, allocation counts or CPU solely during the timed window. Origin/driver resources are saved to reveal harness limits.
 - Logging disabled means request logs are filtered before formatting; startup readiness is still logged. INFO logs use each implementation's own buffering/format, to files on this machine; they are not equal-byte log workloads.
 - Treat differences within run-to-run ranges cautiously. Report per-scenario results, never a single combined speedup across unlike workloads. Broaden to time-based load, independent machines, longer samples, representative policy/TLS settings and profiling before setting production budgets.
+
+## Isolated Linux run
+
+The manual `Performance evaluation` workflow checks out the same pinned Go sources and runs the complete matrix on its own Ubuntu runner. Launch with `gh workflow run perf.yml --ref main`. Its `performance-evidence` artifact contains all raw trials, process logs/configs, report and chart. A completed evaluation may contain invalid trials; inspect `status`, `comparison_valid`, `valid_trials` and errors before interpreting any rate. `report.py <results.json>` refuses incomplete runs and labels invalid comparisons.
+
+The first Mac attempts are retained as failed diagnostics: fresh-connection rows developed extreme variability, Rust returned an unexpected 502 in one attempt, and later Go/Rust operations timed out in payload/EOF phases. The exact cause remains unresolved; do not promote those partial attempts into a ranking or blame either implementation from that evidence alone. Waiting for EOF and monitoring TIME_WAIT pressure did not eliminate the problem. No kernel settings were changed.
