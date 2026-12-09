@@ -1,5 +1,7 @@
 # Go/Rust performance evidence — 2026-12-09
 
+[Qualification matrix](qualification-matrix.md) summarizes all coverage, failed controls, full-delivery limits and remaining gates; [the raw-evidence ledger](qualification.json) records exact counts and hashes.
+
 The validated **1,000-operation screen** completed all 99 trials with zero errors. It measures 12 scenarios on a 2-vCPU Linux CI runner, with three repetitions and 200 warmup operations per trial. Rust had higher median throughput in every scenario in this run; this is not a production-capacity or universal speed claim. The report includes min/max trial ranges, per-trial latency percentiles, process CPU and executed-process peak RSS.
 
 - [Validated screen report](2026-12-09-linux-1000/report.md) and [raw JSON](2026-12-09-linux-1000/results.json).

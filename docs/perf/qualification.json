@@ -1,0 +1,564 @@
+{
+  "scope": "Published datasets remain separate; counts include direct-origin trials where present. Null totals indicate missing counters, not zero outcomes. No combined performance average.",
+  "datasets": [
+    {
+      "dataset": "2026-12-09-acl",
+      "raw_file": "2026-12-09-acl/results.json.gz",
+      "raw_sha256": "603c2267ac53cb1ceedf9bdf59da2f2bc49d0cd81f2cb74a2d93ba978a572512",
+      "source": {
+        "rust_commit": "5d5fdfcec8247429a86548a7576367eca348c739",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "1243e685120a0c3cd01f46aa196e5d76258f6f848020ffd83336921d0caa0e6a",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "ace68d6b0df2081e85499e6d3c8e9bccb1b5518494bb3a64fd122f5d95a0398d"
+      },
+      "load_model": "open-loop",
+      "case_count": 6,
+      "repetitions": 3,
+      "trial_count": 36,
+      "valid_trials": 36,
+      "direct_origin_trials": 0,
+      "status": "complete_with_loss",
+      "totals": {
+        "requests": 180000,
+        "successes": 168811,
+        "errors": 0,
+        "overload_dropped": 10912,
+        "scheduler_missed": 277,
+        "unmeasured_operations": 0,
+        "warmup_successes": 33795,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 36,
+        "successes": 36,
+        "errors": 36,
+        "overload_dropped": 36,
+        "scheduler_missed": 36,
+        "unmeasured_operations": 36,
+        "warmup_successes": 36,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-conntrack-control",
+      "raw_file": "2026-12-09-conntrack-control/results.json.gz",
+      "raw_sha256": "9a93ba79cba4a5fc419641c8a82189a19c7a68ae66b0fe2b13424552227cbf6d",
+      "source": {
+        "rust_commit": "8405a15d21b436f60d9f9cd8cc3bb37fa60d19da",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "5415afaaaf0fbaa77e7d7607d990c380141fb60bfaf99e3af6cf1d391b16c156"
+      },
+      "load_model": "local-closed-loop-screening",
+      "case_count": 12,
+      "repetitions": 3,
+      "trial_count": 99,
+      "valid_trials": 99,
+      "direct_origin_trials": 27,
+      "status": "complete",
+      "totals": {
+        "requests": 495000,
+        "successes": 495000,
+        "errors": 0,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": 0,
+        "warmup_successes": null,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 99,
+        "successes": 99,
+        "errors": 99,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 99,
+        "warmup_successes": 0,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-linux-1000",
+      "raw_file": "2026-12-09-linux-1000/results.json",
+      "raw_sha256": "2e945a47972a9760e88d946b2bc19e65e5f090bc63dde0eeddbcc91db985ced7",
+      "source": {
+        "rust_commit": "822bd676a547533653c84253d5ed832148fe39dd",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "8fbfd6040c02245e5ed40a31680c8e0a3f850a98646fd536c3f688c7267edb38"
+      },
+      "load_model": "local-closed-loop-screening",
+      "case_count": 12,
+      "repetitions": 3,
+      "trial_count": 99,
+      "valid_trials": 99,
+      "direct_origin_trials": 27,
+      "status": "complete",
+      "totals": {
+        "requests": 99000,
+        "successes": 99000,
+        "errors": 0,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": null,
+        "warmup_successes": null,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 99,
+        "successes": 99,
+        "errors": 99,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 0,
+        "warmup_successes": 0,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-linux-5000",
+      "raw_file": "2026-12-09-linux-5000/results.json",
+      "raw_sha256": "23d589de841e4cc1f464404d8ba2cacf6a6cac8547e39c534a6fc50d0e07077a",
+      "source": {
+        "rust_commit": "3f369aeb4b03b34e77b32236a06f2080a26fdfde",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "8fbfd6040c02245e5ed40a31680c8e0a3f850a98646fd536c3f688c7267edb38"
+      },
+      "load_model": "local-closed-loop-screening",
+      "case_count": 12,
+      "repetitions": 3,
+      "trial_count": 99,
+      "valid_trials": 93,
+      "direct_origin_trials": 27,
+      "status": "complete_with_errors",
+      "totals": {
+        "requests": 495000,
+        "successes": 479953,
+        "errors": 47,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": null,
+        "warmup_successes": null,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 99,
+        "successes": 99,
+        "errors": 99,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 3,
+        "warmup_successes": 0,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-open-loop",
+      "raw_file": "2026-12-09-open-loop/results.json.gz",
+      "raw_sha256": "36997c7ca7e26cc8113574019cb9ab757108efa928aa597c235c9c4dc568d8cc",
+      "source": {
+        "rust_commit": "c0a53da98e5d672866bf1768c8e0811fbd1368f3",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "ace68d6b0df2081e85499e6d3c8e9bccb1b5518494bb3a64fd122f5d95a0398d"
+      },
+      "load_model": "open-loop",
+      "case_count": 2,
+      "repetitions": 3,
+      "trial_count": 18,
+      "valid_trials": 18,
+      "direct_origin_trials": 6,
+      "status": "complete_with_loss",
+      "totals": {
+        "requests": 202500,
+        "successes": 202000,
+        "errors": 0,
+        "overload_dropped": 127,
+        "scheduler_missed": 373,
+        "unmeasured_operations": 0,
+        "warmup_successes": 40450,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 18,
+        "successes": 18,
+        "errors": 18,
+        "overload_dropped": 18,
+        "scheduler_missed": 18,
+        "unmeasured_operations": 18,
+        "warmup_successes": 18,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-saturation-diagnostic",
+      "raw_file": "2026-12-09-saturation-diagnostic/results.json.gz",
+      "raw_sha256": "ece80997ad8592e4fc60f6a20150788b36a73258db6e3ff00d811427afe652fb",
+      "source": {
+        "rust_commit": "5801388d13a9c9b47d867a1d9a38a0c23946e8d4",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "dfd6dc84db6b0839682d31c22b80421b23c23eeda1c8905bd0cf907556774804",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "5415afaaaf0fbaa77e7d7607d990c380141fb60bfaf99e3af6cf1d391b16c156"
+      },
+      "load_model": "local-closed-loop-screening",
+      "case_count": 12,
+      "repetitions": 3,
+      "trial_count": 99,
+      "valid_trials": 85,
+      "direct_origin_trials": 27,
+      "status": "complete_with_errors",
+      "totals": {
+        "requests": 495000,
+        "successes": 432914,
+        "errors": 16,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": 62070,
+        "warmup_successes": null,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 99,
+        "successes": 99,
+        "errors": 99,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 99,
+        "warmup_successes": 0,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-09-slow-origin",
+      "raw_file": "2026-12-09-slow-origin/results.json.gz",
+      "raw_sha256": "d041e009c79bff25b3f4c41de63af27f545f1e23ca7a5b15a733056490419d4c",
+      "source": {
+        "rust_commit": "4d1ead2fede096d3e3ab8da2b9d98c050151a5db",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "1243e685120a0c3cd01f46aa196e5d76258f6f848020ffd83336921d0caa0e6a",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "888d5919618c3d2aa0f050532539d6312e6ec40c17c04230019ed32e16b603e4"
+      },
+      "load_model": "open-loop",
+      "case_count": 2,
+      "repetitions": 3,
+      "trial_count": 18,
+      "valid_trials": 18,
+      "direct_origin_trials": 6,
+      "status": "complete_with_loss",
+      "totals": {
+        "requests": 10800,
+        "successes": 5076,
+        "errors": 0,
+        "overload_dropped": 5724,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 0,
+        "warmup_successes": 1026,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 18,
+        "successes": 18,
+        "errors": 18,
+        "overload_dropped": 18,
+        "scheduler_missed": 18,
+        "unmeasured_operations": 18,
+        "warmup_successes": 18,
+        "tls_handshakes": 0
+      }
+    },
+    {
+      "dataset": "2026-12-10-dns",
+      "raw_file": "2026-12-10-dns/results.json.gz",
+      "raw_sha256": "b76fd2daabbe0f8779044f36fbe8ecb34ff48df16d8f37ee780817a2901fb0a7",
+      "source": {
+        "rust_commit": "f6b2dea838e169759af68f894c928124226e9da8",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "8ba6913cb013319a58dadee081def695af8e6e3ef2a866d642d6dc28ad67618d",
+        "rust": "4bc642ae6ae4f25e12d53f7604309340dd6a4917ff8a2a36435a760769bc0f5b",
+        "io": "63c6d5d77d6506df9e324e2e5ea48b989ed4a587f6460491e3278ad11cc9d925"
+      },
+      "load_model": "open-loop",
+      "case_count": 4,
+      "repetitions": 3,
+      "trial_count": 24,
+      "valid_trials": 24,
+      "direct_origin_trials": 0,
+      "status": "complete",
+      "totals": {
+        "requests": 4800,
+        "successes": 4800,
+        "errors": 0,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 0,
+        "warmup_successes": 960,
+        "tls_handshakes": 0
+      },
+      "counter_coverage_trials": {
+        "requests": 24,
+        "successes": 24,
+        "errors": 24,
+        "overload_dropped": 24,
+        "scheduler_missed": 24,
+        "unmeasured_operations": 24,
+        "warmup_successes": 24,
+        "tls_handshakes": 24
+      }
+    },
+    {
+      "dataset": "2026-12-10-mtls",
+      "raw_file": "2026-12-10-mtls/results.json.gz",
+      "raw_sha256": "5371ecf7638fee69532ad26127d09baa588d76d38b1554069bdd232f1176c7e8",
+      "source": {
+        "rust_commit": "665d20c366211de226d7064078227207d46f28d7",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "c7ec339486b5ba30665d0335ed55a8403a1dc00d16d13599112186f0ee2aa366",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "14a9d776fcfb3f608daaa90fe15b89df7071d5be2cc8ae12045da7b935dfd5e1"
+      },
+      "load_model": "local-closed-loop-screening",
+      "case_count": 8,
+      "repetitions": 3,
+      "trial_count": 48,
+      "valid_trials": 48,
+      "direct_origin_trials": 0,
+      "status": "complete",
+      "totals": {
+        "requests": 48000,
+        "successes": 48000,
+        "errors": 0,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": 0,
+        "warmup_successes": null,
+        "tls_handshakes": 14496
+      },
+      "counter_coverage_trials": {
+        "requests": 48,
+        "successes": 48,
+        "errors": 48,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 48,
+        "warmup_successes": 0,
+        "tls_handshakes": 48
+      }
+    },
+    {
+      "dataset": "2026-12-10-mtls-crl",
+      "raw_file": "2026-12-10-mtls-crl/results.json.gz",
+      "raw_sha256": "a0281d4e4f5ee7ca4c8d86f0377519e3ecb80642d59d78dcbbd5e0104ca56a38",
+      "source": {
+        "rust_commit": "722d0a180c089bb259a88e550033dfffbcb71129",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "24c949c16942316f3bea4701839b9e3518206c9c01d5822f2c1fd796c78af66e",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "14a9d776fcfb3f608daaa90fe15b89df7071d5be2cc8ae12045da7b935dfd5e1"
+      },
+      "load_model": "open-loop",
+      "case_count": 8,
+      "repetitions": 3,
+      "trial_count": 48,
+      "valid_trials": 48,
+      "direct_origin_trials": 0,
+      "status": "complete",
+      "totals": {
+        "requests": 96000,
+        "successes": 96000,
+        "errors": 0,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 0,
+        "warmup_successes": 19200,
+        "tls_handshakes": 115200
+      },
+      "counter_coverage_trials": {
+        "requests": 48,
+        "successes": 48,
+        "errors": 48,
+        "overload_dropped": 48,
+        "scheduler_missed": 48,
+        "unmeasured_operations": 48,
+        "warmup_successes": 48,
+        "tls_handshakes": 48
+      }
+    },
+    {
+      "dataset": "2026-12-10-mtls-open-loop",
+      "raw_file": "2026-12-10-mtls-open-loop/results.json.gz",
+      "raw_sha256": "cf2b699f3c1417d456075b3e18c95aa12696ea57b122151cd2452f85e1103bef",
+      "source": {
+        "rust_commit": "66ed4a8491e25aff4b442415e2556c8395774d36",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "c7ec339486b5ba30665d0335ed55a8403a1dc00d16d13599112186f0ee2aa366",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "14a9d776fcfb3f608daaa90fe15b89df7071d5be2cc8ae12045da7b935dfd5e1"
+      },
+      "load_model": "open-loop",
+      "case_count": 8,
+      "repetitions": 3,
+      "trial_count": 48,
+      "valid_trials": 48,
+      "direct_origin_trials": 0,
+      "status": "complete_with_loss",
+      "totals": {
+        "requests": 288000,
+        "successes": 287609,
+        "errors": 0,
+        "overload_dropped": 101,
+        "scheduler_missed": 290,
+        "unmeasured_operations": 0,
+        "warmup_successes": 57525,
+        "tls_handshakes": 172352
+      },
+      "counter_coverage_trials": {
+        "requests": 48,
+        "successes": 48,
+        "errors": 48,
+        "overload_dropped": 48,
+        "scheduler_missed": 48,
+        "unmeasured_operations": 48,
+        "warmup_successes": 48,
+        "tls_handshakes": 48
+      }
+    },
+    {
+      "dataset": "2026-12-10-slow-peer-diagnostic",
+      "raw_file": "2026-12-10-slow-peer-diagnostic/results.json.gz",
+      "raw_sha256": "e4bfb7629fd58298f63e2b030d735c065da83e77570c1edadc7e2371264c7202",
+      "source": {
+        "rust_commit": "bb6c145bbfb16921eee0ad0b5fc27957277c5c7e",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "24c949c16942316f3bea4701839b9e3518206c9c01d5822f2c1fd796c78af66e",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "2715c7971f3369867c6ce767bcd30099a97aa32795ba8434792bd305fb29eba3"
+      },
+      "load_model": "open-loop",
+      "case_count": 8,
+      "repetitions": 3,
+      "trial_count": 48,
+      "valid_trials": 46,
+      "direct_origin_trials": 0,
+      "status": "complete_with_errors",
+      "totals": {
+        "requests": 960,
+        "successes": 939,
+        "errors": 1,
+        "overload_dropped": null,
+        "scheduler_missed": null,
+        "unmeasured_operations": 20,
+        "warmup_successes": null,
+        "tls_handshakes": null
+      },
+      "counter_coverage_trials": {
+        "requests": 48,
+        "successes": 48,
+        "errors": 48,
+        "overload_dropped": 47,
+        "scheduler_missed": 47,
+        "unmeasured_operations": 48,
+        "warmup_successes": 47,
+        "tls_handshakes": 47
+      }
+    },
+    {
+      "dataset": "2026-12-10-slow-peer-flush-control",
+      "raw_file": "2026-12-10-slow-peer-flush-control/results.json.gz",
+      "raw_sha256": "2a4b156d75e0b0d08ce8143a6111005fff57bb406488b0d5b02888528a16050a",
+      "source": {
+        "rust_commit": "3b222ca1ee3124ade7bddcdd5dae8276acd0d50b",
+        "rust_dirty": false,
+        "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+        "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+      },
+      "binary_sha256": {
+        "go": "24c949c16942316f3bea4701839b9e3518206c9c01d5822f2c1fd796c78af66e",
+        "rust": "cca0272a0cd461fb4bdc5620ff4a8b1da545b900a1cfa77cfbcdb6f97483d00d",
+        "io": "6de0a4e4e8d908e98e93ae7d4a0a7e279d9588c6b3d8f49a0441f2d5953f077f"
+      },
+      "load_model": "open-loop",
+      "case_count": 8,
+      "repetitions": 3,
+      "trial_count": 48,
+      "valid_trials": 48,
+      "direct_origin_trials": 0,
+      "status": "complete",
+      "totals": {
+        "requests": 960,
+        "successes": 960,
+        "errors": 0,
+        "overload_dropped": 0,
+        "scheduler_missed": 0,
+        "unmeasured_operations": 0,
+        "warmup_successes": 192,
+        "tls_handshakes": 576
+      },
+      "counter_coverage_trials": {
+        "requests": 48,
+        "successes": 48,
+        "errors": 48,
+        "overload_dropped": 48,
+        "scheduler_missed": 48,
+        "unmeasured_operations": 48,
+        "warmup_successes": 48,
+        "tls_handshakes": 48
+      }
+    }
+  ]
+}
