@@ -64,7 +64,7 @@ async fn checked_body(stream: &mut BufReader<TcpStream>, length: usize) -> Resul
     }
     Ok(())
 }
-async fn origin(protocol: &str, bytes: usize) -> Result<(), ErrorBox> {
+async fn origin(protocol: &str, bytes: usize, force_close: bool) -> Result<(), ErrorBox> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     println!("READY {}", listener.local_addr()?);
     let payload: Arc<[u8]> = vec![b'x'; bytes].into();
@@ -88,7 +88,7 @@ async fn origin(protocol: &str, bytes: usize) -> Result<(), ErrorBox> {
                     _ => {}
                 }
                 let mut length = 0usize;
-                let mut close = false;
+                let mut close = force_close;
                 let mut total = line.len();
                 loop {
                     line.clear();
@@ -198,6 +198,15 @@ async fn operation(
         } else {
             let mut discard = Vec::new();
             stream.take(65536).read_to_end(&mut discard).await?;
+        }
+        if !case.reuse {
+            // Observe the server FIN before dropping a fresh HTTP socket. This
+            // avoids turning the load generator into the active closer and
+            // exhausting its ephemeral ports during repeated localhost trials.
+            let mut extra = [0; 1];
+            if stream.read(&mut extra).await? != 0 {
+                return Err("unexpected bytes after complete response".into());
+            }
         }
         if close {
             *connection = None;
@@ -352,8 +361,10 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
 async fn main() -> Result<(), ErrorBox> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("origin") if args.len() == 3 => origin(&args[1], args[2].parse()?).await,
+        Some("origin") if args.len() == 4 => {
+            origin(&args[1], args[2].parse()?, args[3] == "close").await
+        }
         Some("drive") => drive(&args[1..]).await,
-        _ => Err("expected origin <http|echo> <response-bytes> or drive ...".into()),
+        _ => Err("expected origin <http|echo> <response-bytes> <close|keep> or drive ...".into()),
     }
 }

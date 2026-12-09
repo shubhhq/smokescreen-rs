@@ -77,6 +77,43 @@ def build(upstream, goproxy, temp):
     return {"go": go, "rust": examples / "perf_proxy", "io": examples / "perf_io"}
 
 
+def port_pressure():
+    if sys.platform != "darwin":
+        return None
+    output = info(["netstat", "-an", "-p", "tcp"])
+    first, last = [int(info(["sysctl", "-n", name])) for name in ("net.inet.ip.portrange.first", "net.inet.ip.portrange.last")]
+    ports = set()
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) > 5 and fields[3].startswith("127.0.0.1.") and fields[4].startswith("127.0.0.1.") and fields[5] == "TIME_WAIT":
+            port = int(fields[3].rsplit(".", 1)[1])
+            if first <= port <= last:
+                ports.add(port)
+    return {"time_wait_local_ephemeral_ports": len(ports), "range_size": last - first + 1}
+
+
+def wait_for_ports(matrix):
+    # Read-only host guard. Never alter kernel settings or silently retry a bad
+    # measurement. Reserve worst-case headroom for both fresh TCP legs.
+    pressure = port_pressure()
+    if pressure is None:
+        return None
+    reserve = 2 * (matrix["requests_per_trial"] + matrix["warmup_requests_per_trial"]) + 1024
+    if reserve >= pressure["range_size"]:
+        raise RuntimeError("request budget exceeds safe local ephemeral-port headroom")
+    deadline = time.monotonic() + 45
+    announced = False
+    while pressure["time_wait_local_ephemeral_ports"] + reserve > pressure["range_size"]:
+        if not announced:
+            print(f"COOLDOWN: local TIME_WAIT pressure {pressure}; awaiting kernel expiry", flush=True)
+            announced = True
+        if time.monotonic() > deadline:
+            raise RuntimeError("local port pressure did not clear; run on a quieter host")
+        time.sleep(1)
+        pressure = port_pressure()
+    return pressure
+
+
 def trial(case, implementation, repetition, matrix, binaries, out):
     prefix = out / f"{case['id']}-{implementation}-{repetition}"
     origin_log = prefix.with_suffix(".origin.log")
@@ -88,7 +125,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
         env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["origin_workers"]))
-        origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"])], stdout=origin_output, stderr=origin_output, env=env)
+        origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"]), "close" if implementation != "direct" and case["upstream_pool"] == "matched" else "keep"], stdout=origin_output, stderr=origin_output, env=env)
         origin_address = ready(origin, origin_log)
         port = origin_address.rsplit(":", 1)[1]
         target = origin_address
@@ -117,6 +154,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         metrics["driver_lifetime_seconds"] = time.monotonic() - started
         metrics["driver_resource"] = driver_usage
         if driver.returncode or metrics["errors"]:
+            prefix.with_suffix(".failed.json").write_text(json.dumps(metrics, indent=2) + "\n")
             raise RuntimeError(f"driver correctness failure: {error_log.read_text()}")
         if proxy:
             metrics["proxy_resource"] = reap(proxy, stop=True); proxy = None
@@ -192,7 +230,14 @@ def main():
                 random.Random(20261209 + repetition).shuffle(implementations)
                 for implementation in implementations:
                     print(f"RUN {case['id']} {implementation} trial {repetition+1}/{matrix['repetitions']}", flush=True)
-                    row = trial(case, implementation, repetition, matrix, binaries, out)
+                    pressure = wait_for_ports(matrix)
+                    try:
+                        row = trial(case, implementation, repetition, matrix, binaries, out)
+                    except Exception as error:
+                        data["failed_trial"] = {"case_id": case["id"], "implementation": implementation, "repetition": repetition, "error": str(error)}
+                        summarize(data, out)
+                        raise
+                    row["port_pressure_before"] = pressure
                     data["trials"].append(row)
                     summarize(data, out)
                     print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
