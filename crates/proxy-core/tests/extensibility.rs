@@ -347,6 +347,7 @@ async fn graceful_shutdown_allows_inflight_response_to_finish() {
             .await
             .unwrap();
     });
+    let calls = Arc::new(AtomicUsize::new(0));
     let proxy = Proxy::new(
         LocalPolicy,
         Limits {
@@ -356,7 +357,7 @@ async fn graceful_shutdown_allows_inflight_response_to_finish() {
     )
     .with_resolver(FakeResolver {
         addresses: vec!["127.0.0.1:1".parse().unwrap()],
-        calls: Arc::new(AtomicUsize::new(0)),
+        calls: calls.clone(),
     });
     let (addr, shutdown, task) = start(proxy).await;
     let requester = tokio::spawn(async move {
@@ -364,16 +365,24 @@ async fn graceful_shutdown_allows_inflight_response_to_finish() {
     });
     pending.await.unwrap();
     shutdown.send(()).unwrap();
-    timeout(Duration::from_millis(500), async {
-        loop {
-            if TcpStream::connect(addr).await.is_err() {
-                break;
-            }
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .expect("listener must close before draining active requests");
+    // A closed listener can still complete queued TCP handshakes on macOS.
+    // Check that a new HTTP request cannot reach resolution/admission rather
+    // than requiring an immediate kernel-level connection refusal.
+    let probe = timeout(Duration::from_millis(100), async {
+        let mut stream = TcpStream::connect(addr).await?;
+        stream.write_all(format!("GET http://allowed.test:{port}/ HTTP/1.1\r\nHost: allowed.test\r\nConnection: close\r\n\r\n").as_bytes()).await?;
+        let mut byte = [0];
+        stream.read(&mut byte).await
+    }).await;
+    assert!(
+        !matches!(probe, Ok(Ok(bytes)) if bytes > 0),
+        "new request must not receive a response during drain"
+    );
+    assert_eq!(
+        calls.load(Ordering::Relaxed),
+        1,
+        "new request must not reach DNS during drain"
+    );
     assert!(
         !task.is_finished(),
         "active request should still be draining"
