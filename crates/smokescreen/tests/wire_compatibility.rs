@@ -146,7 +146,9 @@ async fn shared_upstream_wire_corpus() {
                 body.extend_from_slice(&ping);
                 client.shutdown().await.unwrap();
             }
-            client.read_to_end(&mut body).await.unwrap();
+            if let Err(error) = client.read_to_end(&mut body).await {
+                assert!(status >= 400 && error.kind() == io::ErrorKind::ConnectionReset, "{}: {error}", case.id);
+            }
             // Error response text and headers are explicitly outside this corpus.
             let body = if status == 200 { String::from_utf8(body).unwrap() } else { String::new() };
             let actual = Expected { status, body, origin: accepted.load(Ordering::SeqCst) > before };

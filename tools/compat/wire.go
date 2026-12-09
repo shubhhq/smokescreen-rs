@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -14,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	smoke "github.com/stripe/smokescreen/v2/pkg/smokescreen"
@@ -162,7 +164,9 @@ func runWire(path string) {
 			}
 			status = resp.StatusCode
 			data, err := io.ReadAll(resp.Body)
-			if err != nil {
+			// Linux may reset a rejected malformed request with unread input.
+			// Error payloads are outside this corpus; successful bodies remain strict.
+			if err != nil && !(status >= 400 && errors.Is(err, syscall.ECONNRESET)) {
 				panic(err)
 			}
 			resp.Body.Close()
