@@ -1,0 +1,601 @@
+{
+  "policies": {
+    "priority": "version: v1\nservices:\n  - name: enforced\n    project: billing\n    action: enforce\n    allowed_domains: [override.example.com, '*.example.net', 'api*-canary.example.org', 'access-analyzer.*.amazonaws.com']\n  - name: reported\n    project: observe\n    action: report\n  - name: opened\n    project: automation\n    action: open\nglobal_allow_list: [global.example.com, both.example.com]\nglobal_deny_list: [override.example.com, both.example.com, blocked.example.com]\n",
+    "default_report": "version: v1\nservices:\n  - name: enforced\n    action: enforce\ndefault:\n  action: report\n  project: fallback\n",
+    "psl_deny": "version: v1\nservices: [{name: enforced, action: open}]\nglobal_deny_list: ['access-analyzer.*.amazonaws.com']\n",
+    "psl_unsafe": "version: v1\nunsafe_allow_wildcards_across_public_suffixes: true\nservices: [{name: enforced, action: enforce, allowed_domains: ['access-analyzer.*.amazonaws.com']}]\n",
+    "idna": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [xn--bcher-kva.example]}]\n",
+    "uppercase-config": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"OVERRIDE.EXAMPLE.COM\"]}]\n",
+    "unicode-config": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"bücher.example\"]}]\n",
+    "bare-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"*\"]}]\n",
+    "multiple-wildcards": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"a*.*.example.com\"]}]\n",
+    "prefixless-label-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"*api.example.com\"]}]\n",
+    "public-suffix-label-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"foo*.com\"]}]\n",
+    "private-suffix-label-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"foo*.github.io\"]}]\n",
+    "punycode-label-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"xn--api*.example.com\"]}]\n",
+    "numeric-suffix-label-wildcard": "version: v1\nservices: [{name: enforced, action: enforce, allowed_domains: [\"api*.127.0.0.1\"]}]\n",
+    "missing-services": "version: v1\n",
+    "bad-version": "version: v2\nservices: []\n",
+    "unknown-action": "version: v1\nservices: [{name: enforced, action: bad}]\n",
+    "duplicate-service": "version: v1\nservices: [{name: enforced, action: open}, {name: enforced, action: enforce}]\n"
+  },
+  "cases": [
+    {
+      "id": "service-allow-overrides-global-deny",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "override.example.com",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "global-deny-overrides-global-allow",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "both.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "global-allow-before-enforce",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "global.example.com",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "enforce-miss-denied",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "report-miss-recorded",
+      "policy": "priority",
+      "service": "reported",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "report",
+        "project": "observe"
+      },
+      "expected_rust": {
+        "result": "report",
+        "project": "observe"
+      }
+    },
+    {
+      "id": "open-miss-allowed",
+      "policy": "priority",
+      "service": "opened",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "allow",
+        "project": "automation"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "automation"
+      }
+    },
+    {
+      "id": "global-deny-applies-to-report",
+      "policy": "priority",
+      "service": "reported",
+      "host": "blocked.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": "observe"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "observe"
+      }
+    },
+    {
+      "id": "global-deny-applies-to-open",
+      "policy": "priority",
+      "service": "opened",
+      "host": "blocked.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": "automation"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "automation"
+      }
+    },
+    {
+      "id": "unknown-role-does-not-use-global-allow",
+      "policy": "priority",
+      "service": "unknown",
+      "host": "global.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      }
+    },
+    {
+      "id": "anonymous-does-not-use-global-allow",
+      "policy": "priority",
+      "service": null,
+      "host": "global.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      }
+    },
+    {
+      "id": "unknown-role-uses-default",
+      "policy": "default_report",
+      "service": "unknown",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "report",
+        "project": "fallback"
+      },
+      "expected_rust": {
+        "result": "report",
+        "project": "fallback"
+      }
+    },
+    {
+      "id": "anonymous-uses-default",
+      "policy": "default_report",
+      "service": null,
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "report",
+        "project": "fallback"
+      },
+      "expected_rust": {
+        "result": "report",
+        "project": "fallback"
+      }
+    },
+    {
+      "id": "known-role-precedes-default",
+      "policy": "default_report",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      }
+    },
+    {
+      "id": "service-name-is-case-sensitive",
+      "policy": "priority",
+      "service": "Enforced",
+      "host": "override.example.com",
+      "expected_go": {
+        "result": "deny",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      }
+    },
+    {
+      "id": "leading-wildcard-multiple-labels",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "a.b.example.net",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "leading-wildcard-excludes-apex",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "example.net",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "wildcard-cannot-cross-label-boundary",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "evilexample.net",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "prefix-suffix-wildcard",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "api1-canary.example.org",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "prefix-suffix-needs-character",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "api-canary.example.org",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "label-wildcard-cannot-cross-dot",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "api1.x-canary.example.org",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "whole-label-wildcard",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "access-analyzer.us-west-2.amazonaws.com",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "label-wildcard-stops-at-private-psl",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "access-analyzer.s3.amazonaws.com",
+      "expected_go": {
+        "result": "deny",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "global-deny-crosses-private-psl",
+      "policy": "psl_deny",
+      "service": "enforced",
+      "host": "access-analyzer.s3.amazonaws.com",
+      "expected_go": {
+        "result": "deny",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      }
+    },
+    {
+      "id": "unsafe-allow-crosses-private-psl",
+      "policy": "psl_unsafe",
+      "service": "enforced",
+      "host": "access-analyzer.s3.amazonaws.com",
+      "expected_go": {
+        "result": "allow",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": ""
+      }
+    },
+    {
+      "id": "request-host-case-and-root-dot",
+      "policy": "priority",
+      "service": "enforced",
+      "host": "OVERRIDE.EXAMPLE.COM.",
+      "expected_go": {
+        "result": "allow",
+        "project": "billing"
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": "billing"
+      }
+    },
+    {
+      "id": "unicode-request-host",
+      "policy": "idna",
+      "service": "enforced",
+      "host": "bücher.example",
+      "expected_go": {
+        "result": "allow",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": ""
+      }
+    },
+    {
+      "id": "punycode-request-host",
+      "policy": "idna",
+      "service": "enforced",
+      "host": "xn--bcher-kva.example",
+      "expected_go": {
+        "result": "allow",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": ""
+      }
+    },
+    {
+      "id": "numeric-host-open-acl",
+      "policy": "priority",
+      "service": "opened",
+      "host": "127.0.0.1",
+      "expected_go": {
+        "result": "allow",
+        "project": "automation"
+      },
+      "expected_rust": {
+        "result": "deny",
+        "project": ""
+      },
+      "difference": "Rust application policy rejects numeric targets before ACL evaluation; Go ACL.Decide assumes caller validation. This is not a whole-proxy IP authorization comparison."
+    },
+    {
+      "id": "uppercase-config",
+      "policy": "uppercase-config",
+      "service": "enforced",
+      "host": "override.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": ""
+      },
+      "difference": "Rust accepts canonicalizable case/Unicode ACL text; upstream validates that configured domains are already normalized."
+    },
+    {
+      "id": "unicode-config",
+      "policy": "unicode-config",
+      "service": "enforced",
+      "host": "xn--bcher-kva.example",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "allow",
+        "project": ""
+      },
+      "difference": "Rust accepts canonicalizable case/Unicode ACL text; upstream validates that configured domains are already normalized."
+    },
+    {
+      "id": "bare-wildcard",
+      "policy": "bare-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "multiple-wildcards",
+      "policy": "multiple-wildcards",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "prefixless-label-wildcard",
+      "policy": "prefixless-label-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "public-suffix-label-wildcard",
+      "policy": "public-suffix-label-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "private-suffix-label-wildcard",
+      "policy": "private-suffix-label-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "punycode-label-wildcard",
+      "policy": "punycode-label-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "numeric-suffix-label-wildcard",
+      "policy": "numeric-suffix-label-wildcard",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "missing-services",
+      "policy": "missing-services",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "bad-version",
+      "policy": "bad-version",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "unknown-action",
+      "policy": "unknown-action",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    },
+    {
+      "id": "duplicate-service",
+      "policy": "duplicate-service",
+      "service": "enforced",
+      "host": "missing.example.com",
+      "expected_go": {
+        "result": "load_error",
+        "project": ""
+      },
+      "expected_rust": {
+        "result": "load_error",
+        "project": ""
+      }
+    }
+  ]
+}

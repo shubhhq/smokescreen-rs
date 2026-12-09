@@ -24,6 +24,10 @@ These tests are offline/local-socket tests. TLS tests generate ephemeral certifi
 The local process fixture substitutes transport through the shared lifecycle runner; it does not exercise argument parsing or the shipped IP classifier. Existing CLI and policy tests cover those boundaries. No production config flag or environment variable enables private-IP access. Drain tests synchronize on a partially received response and shutdown acknowledgement; one releases the tail within grace, while the other withholds it and checks both client and upstream closure at the deadline.
 - Core socket tests cover header sanitation, malformed targets, mixed DNS answers, pinning/fallback, middleware order/rewrite authorization, idle timeout, tunnel capacity and graceful response completion.
 
+## Go/Rust compatibility
+
+The normal workspace run checks 41 ACL and 10 wire cases against checked-in Rust expectations. See [COMPATIBILITY.md](COMPATIBILITY.md) for the pinned Go differential runner, CI job and documented differences. Go is not required for ordinary Rust tests.
+
 ## Manual smoke test
 
 ```sh

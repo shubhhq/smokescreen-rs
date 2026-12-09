@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "id": "http-forward",
+      "request": "GET http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: origin.test:{http_port}\r\nConnection: close\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 200,
+        "body": "GET:/probe:",
+        "origin": true
+      },
+      "expected_rust": {
+        "status": 200,
+        "body": "GET:/probe:",
+        "origin": true
+      }
+    },
+    {
+      "id": "request-target-controls-host",
+      "request": "GET http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: different.test\r\nConnection: close\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 200,
+        "body": "GET:/probe:",
+        "origin": true
+      },
+      "expected_rust": {
+        "status": 200,
+        "body": "GET:/probe:",
+        "origin": true
+      }
+    },
+    {
+      "id": "chunked-upload",
+      "request": "POST http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: origin.test:{http_port}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 200,
+        "body": "POST:/probe:hello",
+        "origin": true
+      },
+      "expected_rust": {
+        "status": 200,
+        "body": "POST:/probe:hello",
+        "origin": true
+      }
+    },
+    {
+      "id": "identical-content-lengths",
+      "request": "POST http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: origin.test:{http_port}\r\nContent-Length: 5\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello",
+      "tunnel": false,
+      "expected_go": {
+        "status": 200,
+        "body": "POST:/probe:hello",
+        "origin": true
+      },
+      "expected_rust": {
+        "status": 200,
+        "body": "POST:/probe:hello",
+        "origin": true
+      }
+    },
+    {
+      "id": "conflicting-content-lengths",
+      "request": "POST http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: origin.test:{http_port}\r\nContent-Length: 1\r\nContent-Length: 2\r\nConnection: close\r\n\r\nxx",
+      "tunnel": false,
+      "expected_go": {
+        "status": 400,
+        "body": "",
+        "origin": false
+      },
+      "expected_rust": {
+        "status": 400,
+        "body": "",
+        "origin": false
+      }
+    },
+    {
+      "id": "invalid-content-length",
+      "request": "POST http://origin.test:{http_port}/probe HTTP/1.1\r\nHost: origin.test:{http_port}\r\nContent-Length: nonsense\r\nConnection: close\r\n\r\nxx",
+      "tunnel": false,
+      "expected_go": {
+        "status": 400,
+        "body": "",
+        "origin": false
+      },
+      "expected_rust": {
+        "status": 400,
+        "body": "",
+        "origin": false
+      }
+    },
+    {
+      "id": "acl-denied-http",
+      "request": "GET http://blocked.test:{http_port}/probe HTTP/1.1\r\nHost: blocked.test:{http_port}\r\nConnection: close\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 407,
+        "body": "",
+        "origin": false
+      },
+      "expected_rust": {
+        "status": 403,
+        "body": "",
+        "origin": false
+      },
+      "difference": "Upstream Smokescreen rejectResponse uses 407 for ACL denial; Rust uses 403. Error status/payload compatibility is deliberately outside this milestone."
+    },
+    {
+      "id": "acl-denied-connect",
+      "request": "CONNECT blocked.test:{echo_port} HTTP/1.1\r\nHost: blocked.test:{echo_port}\r\nConnection: close\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 407,
+        "body": "",
+        "origin": false
+      },
+      "expected_rust": {
+        "status": 403,
+        "body": "",
+        "origin": false
+      },
+      "difference": "Upstream Smokescreen rejectResponse uses 407 for ACL denial; Rust uses 403. Error status/payload compatibility is deliberately outside this milestone."
+    },
+    {
+      "id": "connect-requires-port",
+      "request": "CONNECT origin.test HTTP/1.1\r\nHost: origin.test\r\nConnection: close\r\n\r\n",
+      "tunnel": false,
+      "expected_go": {
+        "status": 407,
+        "body": "",
+        "origin": false
+      },
+      "expected_rust": {
+        "status": 400,
+        "body": "",
+        "origin": false
+      },
+      "difference": "Both reject a CONNECT authority without a port; upstream classifies the invalid destination as a 407 denyError while Rust returns 400."
+    },
+    {
+      "id": "connect-half-close",
+      "request": "CONNECT origin.test:{echo_port} HTTP/1.1\r\nHost: origin.test:{echo_port}\r\nConnection: close\r\n\r\n",
+      "tunnel": true,
+      "expected_go": {
+        "status": 200,
+        "body": "ping",
+        "origin": true
+      },
+      "expected_rust": {
+        "status": 200,
+        "body": "pingtail",
+        "origin": true
+      },
+      "difference": "Smokescreen wraps CONNECT upstreams in InstrumentedConn, so pinned goproxy takes its non-TCP copy branch and closes the whole upstream on client EOF. Rust preserves the opposite direction and delivers the origin tail after client write shutdown. Initial ping is received before FIN to make the comparison deterministic."
+    }
+  ]
+}
