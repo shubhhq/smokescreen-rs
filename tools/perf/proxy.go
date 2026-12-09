@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -34,6 +37,26 @@ func (localResolver) LookupPort(_ context.Context, network, port string) (int, e
 	return net.LookupPort(network, port)
 }
 func main() {
+	if len(os.Args) == 7 && os.Args[1] == "probe" {
+		size, err := strconv.Atoi(os.Args[5])
+		if err != nil {
+			panic(err)
+		}
+		outcomes, err := probeMTLS(os.Args[2], os.Args[3], os.Args[4], size, os.Args[6])
+		if err != nil {
+			panic(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(outcomes); err != nil {
+			panic(err)
+		}
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == "certs" {
+		if err := generateCertificates(os.Args[2]); err != nil {
+			panic(err)
+		}
+		return
+	}
 	if len(os.Args) != 6 {
 		panic("usage: proxy <bind> <origin-port> <matched|native> <off|info> <domains.json>")
 	}
@@ -57,6 +80,26 @@ func main() {
 		panic(err)
 	}
 	legacy := &acl.ACL{DefaultRule: &acl.Rule{Policy: acl.Enforce, DomainGlobs: domains}}
+	tlsDirectory := os.Getenv("PERF_MTLS_DIR")
+	if tlsDirectory != "" {
+		legacy = &acl.ACL{Rules: map[string]acl.Rule{"payments": {Policy: acl.Enforce, DomainGlobs: domains}}, DefaultRule: &acl.Rule{Policy: acl.Enforce}}
+		config.AllowMissingRole = false
+		config.RoleFromRequest = func(req *http.Request) (string, error) {
+			if req.TLS == nil || len(req.TLS.VerifiedChains) == 0 || len(req.TLS.PeerCertificates) == 0 {
+				return "", smoke.MissingRoleError("verified client certificate required")
+			}
+			return req.TLS.PeerCertificates[0].Subject.CommonName, nil
+		}
+		if err := config.SetupTls(filepath.Join(tlsDirectory, "server.pem"), filepath.Join(tlsDirectory, "server.key"), []string{filepath.Join(tlsDirectory, "ca.pem")}); err != nil {
+			panic(err)
+		}
+		config.TlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
+		config.TlsConfig.MinVersion = tls.VersionTLS13
+		config.TlsConfig.MaxVersion = tls.VersionTLS13
+		config.TlsConfig.CurvePreferences = []tls.CurveID{tls.X25519}
+		config.TlsConfig.SessionTicketsDisabled = true
+		config.TlsConfig.NextProtos = []string{"http/1.1"}
+	}
 	engine, err := legacy.Engine(aclv2.Options{})
 	if err != nil {
 		panic(err)
@@ -76,6 +119,9 @@ func main() {
 	listener, err := net.Listen("tcp", os.Args[1])
 	if err != nil {
 		panic(err)
+	}
+	if config.TlsConfig != nil {
+		listener = tls.NewListener(listener, config.TlsConfig)
 	}
 	fmt.Printf("READY %s\n", listener.Addr())
 	server := &http.Server{Handler: proxy, ReadHeaderTimeout: 10 * time.Second}

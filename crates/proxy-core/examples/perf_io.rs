@@ -4,20 +4,62 @@ use std::{
     net::SocketAddr,
     sync::{
         Arc, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
 use tokio::{
-    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
     sync::{Barrier, Semaphore, mpsc},
     task::JoinSet,
     time::timeout,
 };
 type ErrorBox = Box<dyn Error + Send + Sync>;
+trait BenchIo: AsyncRead + AsyncWrite + Unpin + Send {}
+impl<T: AsyncRead + AsyncWrite + Unpin + Send> BenchIo for T {}
+type Wire = Box<dyn BenchIo>;
 
-async fn head(stream: &mut BufReader<TcpStream>) -> Result<(u16, usize, bool), ErrorBox> {
+fn tls_client() -> Result<Option<Arc<rustls::ClientConfig>>, ErrorBox> {
+    let Some(directory) = std::env::var_os("PERF_MTLS_DIR") else {
+        return Ok(None);
+    };
+    let directory = std::path::PathBuf::from(directory);
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add(rustls::pki_types::CertificateDer::from(std::fs::read(
+        directory.join("ca.der"),
+    )?))?;
+    #[allow(deprecated)]
+    let mut provider = rustls::crypto::ring::default_provider();
+    provider.cipher_suites = vec![rustls::crypto::ring::cipher_suite::TLS13_AES_128_GCM_SHA256];
+    provider.kx_groups = vec![rustls::crypto::ring::kx_group::X25519];
+    let builder = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_protocol_versions(&[&rustls::version::TLS13])?
+        .with_root_certificates(roots);
+    let identity = std::env::var("PERF_MTLS_IDENTITY").unwrap_or_else(|_| "payments".into());
+    if !["payments", "other", "untrusted", "none"].contains(&identity.as_str()) {
+        return Err("unknown benchmark identity".into());
+    }
+    let mut config = if identity == "none" {
+        builder.with_no_client_auth()
+    } else {
+        builder.with_client_auth_cert(
+            vec![rustls::pki_types::CertificateDer::from(std::fs::read(
+                directory.join(format!("{identity}.der")),
+            )?)],
+            rustls::pki_types::PrivateKeyDer::Pkcs8(rustls::pki_types::PrivatePkcs8KeyDer::from(
+                std::fs::read(directory.join(format!("{identity}.key.der")))?,
+            )),
+        )?
+    };
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    config.resumption = rustls::client::Resumption::disabled();
+    Ok(Some(Arc::new(config)))
+}
+
+async fn head<S: AsyncRead + Unpin>(
+    stream: &mut BufReader<S>,
+) -> Result<(u16, usize, bool), ErrorBox> {
     let mut line = String::new();
     if stream.read_line(&mut line).await? == 0 {
         return Err("unexpected header EOF".into());
@@ -54,7 +96,10 @@ async fn head(stream: &mut BufReader<TcpStream>) -> Result<(u16, usize, bool), E
     }
     Ok((status, length, close))
 }
-async fn checked_body(stream: &mut BufReader<TcpStream>, length: usize) -> Result<(), ErrorBox> {
+async fn checked_body<S: AsyncRead + Unpin>(
+    stream: &mut BufReader<S>,
+    length: usize,
+) -> Result<(), ErrorBox> {
     let mut buffer = [0u8; 32768];
     let mut left = length;
     while left > 0 {
@@ -159,10 +204,13 @@ struct Case {
     response: usize,
     upload: Arc<[u8]>,
     status: u16,
+    tls: Option<Arc<rustls::ClientConfig>>,
+    handshakes: Arc<AtomicU64>,
+    wait_eof: bool,
 }
 async fn operation(
     case: &Case,
-    connection: &mut Option<BufReader<TcpStream>>,
+    connection: &mut Option<BufReader<Wire>>,
     request: &[u8],
     phase: &mut &'static str,
 ) -> Result<(), ErrorBox> {
@@ -170,7 +218,30 @@ async fn operation(
         *phase = "connect";
         let socket = TcpStream::connect(case.target).await?;
         socket.set_nodelay(true)?;
-        let mut stream = BufReader::new(socket);
+        let wire: Wire = if let Some(config) = &case.tls {
+            *phase = "inbound mTLS handshake";
+            let stream = tokio_rustls::TlsConnector::from(config.clone())
+                .connect(
+                    rustls::pki_types::ServerName::try_from("localhost")?,
+                    socket,
+                )
+                .await?;
+            let negotiated = stream.get_ref().1;
+            if negotiated.protocol_version() != Some(rustls::ProtocolVersion::TLSv1_3)
+                || negotiated
+                    .negotiated_cipher_suite()
+                    .map(|suite| suite.suite())
+                    != Some(rustls::CipherSuite::TLS13_AES_128_GCM_SHA256)
+                || negotiated.alpn_protocol() != Some(b"http/1.1".as_slice())
+            {
+                return Err("unexpected benchmark TLS parameters".into());
+            }
+            case.handshakes.fetch_add(1, Ordering::Relaxed);
+            Box::new(stream)
+        } else {
+            Box::new(socket)
+        };
+        let mut stream = BufReader::new(wire);
         if case.protocol == "echo" && case.proxied {
             *phase = "CONNECT handshake";
             stream
@@ -217,7 +288,7 @@ async fn operation(
             let mut discard = Vec::new();
             stream.take(65536).read_to_end(&mut discard).await?;
         }
-        if !case.reuse {
+        if !case.reuse && case.wait_eof {
             // Observe the server FIN before dropping a fresh HTTP socket. This
             // avoids turning the load generator into the active closer and
             // exhausting its ephemeral ports during repeated localhost trials.
@@ -291,6 +362,9 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
         response,
         upload: vec![b'x'; upload_len].into(),
         status,
+        tls: tls_client()?,
+        handshakes: Arc::new(AtomicU64::new(0)),
+        wait_eof: std::env::var_os("PERF_FINISH_AT_BODY").is_none(),
     };
     let barrier = Arc::new(Barrier::new(concurrency));
     let start = Arc::new(OnceLock::new());
@@ -373,8 +447,9 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
         case.response + case.upload.len()
     };
     let unmeasured = requests - success - errors as usize;
+    let tls_handshakes = case.handshakes.load(Ordering::Relaxed);
     println!(
-        "{{\"unmeasured_operations\":{unmeasured},\"requests\":{requests},\"warmup_requests\":{warmup},\"successes\":{success},\"errors\":{errors},\"elapsed_seconds\":{elapsed},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"max_us\":{}}}",
+        "{{\"tls_handshakes\":{tls_handshakes},\"unmeasured_operations\":{unmeasured},\"requests\":{requests},\"warmup_requests\":{warmup},\"successes\":{success},\"errors\":{errors},\"elapsed_seconds\":{elapsed},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"max_us\":{}}}",
         success as f64 / elapsed,
         success as f64 * payload as f64 / 1048576.0 / elapsed,
         percentile(50),
@@ -577,6 +652,9 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
         response,
         upload: vec![b'x'; upload].into(),
         status,
+        tls: tls_client()?,
+        handshakes: Arc::new(AtomicU64::new(0)),
+        wait_eof: std::env::var_os("PERF_FINISH_AT_BODY").is_none(),
     };
     let mut warmup_successes = 0;
     let mut warmup_dropped = 0;
@@ -595,13 +673,14 @@ async fn drive_open_loop(args: &[String]) -> Result<(), ErrorBox> {
     let planned = rate * seconds;
     let successes = sample.latency.len();
     let counts = &sample.counts;
+    let tls_handshakes = case.handshakes.load(Ordering::Relaxed);
     let payload = if case.protocol == "echo" {
         upload * 2
     } else {
         response + upload
     };
     println!(
-        "{{\"load_model\":\"open-loop\",\"warmup_successes\":{warmup_successes},\"warmup_overload_dropped\":{warmup_dropped},\"warmup_scheduler_missed\":{warmup_missed},\"requests\":{planned},\"warmup_requests\":{},\"offered_rate\":{rate},\"window_seconds\":{seconds},\"admitted\":{},\"overload_dropped\":{},\"scheduler_missed\":{},\"unmeasured_operations\":{},\"successes\":{successes},\"errors\":{},\"elapsed_seconds\":{},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"service_p99_us\":{},\"max_us\":{},\"max_scheduler_lag_us\":{},\"max_admitted_lag_us\":{}}}",
+        "{{\"tls_handshakes\":{tls_handshakes},\"load_model\":\"open-loop\",\"warmup_successes\":{warmup_successes},\"warmup_overload_dropped\":{warmup_dropped},\"warmup_scheduler_missed\":{warmup_missed},\"requests\":{planned},\"warmup_requests\":{},\"offered_rate\":{rate},\"window_seconds\":{seconds},\"admitted\":{},\"overload_dropped\":{},\"scheduler_missed\":{},\"unmeasured_operations\":{},\"successes\":{successes},\"errors\":{},\"elapsed_seconds\":{},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"service_p99_us\":{},\"max_us\":{},\"max_scheduler_lag_us\":{},\"max_admitted_lag_us\":{}}}",
         rate * warmup,
         counts.admitted,
         counts.overload_dropped,

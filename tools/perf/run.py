@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/compat"))
 from check import verify, SMOKESCREEN_PIN, GOPROXY_PIN  # noqa: E402
+from mtls import preflight as mtls_preflight
 from telemetry import Sampler, snapshot  # noqa: E402
 
 
@@ -33,7 +34,7 @@ def info(args):
 
 
 def clean_env():
-    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
+    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy", "perf_mtls_dir", "perf_mtls_identity", "perf_finish_at_body")}
 
 
 def reap(process, stop=False, timeout_seconds=10):
@@ -90,6 +91,8 @@ def ready(process, log):
 def build(upstream, goproxy, temp):
     command(["cargo", "build", "--release", "--locked", "-p", "smokescreen-rs", "--example", "perf_proxy", "-p", "egress-proxy-core", "--example", "perf_io"], cwd=ROOT)
     shutil.copy(ROOT / "tools/perf/proxy.go", temp / "main.go")
+    shutil.copy(ROOT / "tools/perf/certs.go", temp / "certs.go")
+    shutil.copy(ROOT / "tools/perf/mtls_probe.go", temp / "mtls_probe.go")
     shutil.copy(upstream / "go.sum", temp / "go.sum")
     with (temp / "go.sum").open("a") as out:
         out.write((goproxy / "go.sum").read_text())
@@ -203,6 +206,8 @@ def trial(case, implementation, repetition, matrix, binaries, out):
     requests, warmup = operation_budget(matrix, case)
     domains_json = json.dumps(policy_domains(case))
     open_loop = matrix.get("kind") == "open-loop"
+    mtls = case.get("inbound_transport", "plain") == "mtls"
+    tls_directory = out / "tls"
     try:
         origin_output = origin_log.open("w"); handles.append(origin_output)
         origin_mode = "echo" if case["mode"] == "echo" else "http"
@@ -217,17 +222,23 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             metrics["policy_domains_sha256"] = hashlib.sha256(domains_json.encode()).hexdigest()
             proxy_output = proxy_log.open("w"); handles.append(proxy_output)
             env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["proxy_workers"]), GOMAXPROCS=str(matrix["proxy_workers"]))
+            if mtls:
+                env["PERF_MTLS_DIR"] = str(tls_directory)
             if implementation == "go":
                 args = [str(binaries["go"]), "127.0.0.1:0", port, case["upstream_pool"], case["logging"], str(domains_path)]
             else:
                 config = prefix.with_suffix(".toml")
                 config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\nallowed_domains = {domains_json}\n')
+                if mtls:
+                    config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\n[services.payments]\naction = "enforce"\nallowed_domains = {domains_json}\n[tls]\ncertificate = "{tls_directory / "server.pem"}"\nkey = "{tls_directory / "server.key"}"\nclient_ca = "{tls_directory / "ca.pem"}"\n')
                 env["RUST_LOG"] = "info" if case["logging"] == "info" else "error,perf_proxy::runtime=info"
                 args = [str(binaries["rust"]), str(config)]
             startup_started = time.monotonic()
             proxy = subprocess.Popen(args, stdout=proxy_output, stderr=proxy_output, env=env)
             target = ready(proxy, proxy_log)
             metrics["proxy_startup_ready_seconds"] = time.monotonic() - startup_started
+            if mtls:
+                metrics["mtls_preflight"] = mtls_preflight(binaries["go"], target, port, case, tls_directory, implementation)
         expected = (407 if implementation == "go" else 403) if case["mode"] == "deny" else 200
         if open_loop:
             args = [str(binaries["io"]), "open-loop", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(case["duration_seconds"]), str(case["offered_rate"]), str(case["warmup_seconds"]), str(expected)]
@@ -236,7 +247,12 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         started = time.monotonic()
         error_log = prefix.with_suffix(".driver.log")
         with error_log.open("w") as errors:
-            driver = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errors, text=True, env=dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"])))
+            driver_env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"]))
+            if mtls:
+                driver_env["PERF_MTLS_DIR"] = str(tls_directory)
+            if case.get("finish_boundary") == "validated-body":
+                driver_env["PERF_FINISH_AT_BODY"] = "1"
+            driver = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errors, text=True, env=driver_env)
             pids = {"origin": origin.pid, "driver": driver.pid}
             if proxy:
                 pids["proxy"] = proxy.pid
@@ -261,6 +277,10 @@ def trial(case, implementation, repetition, matrix, binaries, out):
             if complete:
                 complete = metrics["successes"] + metrics["errors"] == metrics["admitted"] and metrics["admitted"] + metrics["overload_dropped"] + metrics["scheduler_missed"] + metrics.get("unmeasured_operations", 0) == requests
             metrics["offered_load_achieved"] = metrics.get("scheduler_missed") == 0
+        if mtls and not open_loop:
+            expected_handshakes = case["concurrency"] if case["reuse"] and warmup >= case["concurrency"] else requests + warmup
+            metrics["expected_tls_handshakes"] = expected_handshakes
+            complete = complete and metrics.get("tls_handshakes") == expected_handshakes
         metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and complete and metrics.get("unmeasured_operations", 0) == 0
         if not metrics["valid"]:
             metrics["failure"] = error_log.read_text()
@@ -346,6 +366,9 @@ def main():
                 raise RuntimeError("invalid open-loop arrival budget")
             if args.trial_timeout < seconds + warmup + 22:
                 raise RuntimeError("trial deadline must allow warmup, measurement and bounded in-flight draining")
+    for case in matrix["cases"]:
+        if case.get("inbound_transport", "plain") not in ("plain", "mtls") or (case.get("inbound_transport") == "mtls" and case["direct_baseline"]):
+            raise RuntimeError("mTLS must terminate at the proxy; direct TLS origins are outside this profile")
     if not 0 < args.trial_timeout <= 600 or not 0 <= args.cooldown <= 120:
         raise RuntimeError("invalid trial timeout/cooldown")
     matrix["guard_conntrack"] = args.guard_conntrack
@@ -372,6 +395,10 @@ def main():
         data["environment"]["hardware"] = info(["lscpu"])
     with tempfile.TemporaryDirectory(prefix="smokescreen-perf-build-") as temp:
         binaries = build(upstream, goproxy, Path(temp))
+        if any(case.get("inbound_transport") == "mtls" for case in matrix["cases"]):
+            command([str(binaries["go"]), "certs", str(out / "tls")])
+            data["tls_fixture_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (out / "tls").glob("*.der") if not path.name.endswith(".key.der")}
+            data["tls_profile"] = {"version": "TLS1.3", "cipher": "TLS_AES_128_GCM_SHA256", "key_exchange": "X25519", "certificates": "ECDSA P-256; one generated CA; client CN payments", "resumption": "disabled on client and both servers", "alpn": "http/1.1", "preflight": "every mTLS trial: allowed payments, denied other with spoofed role header, rejected missing/untrusted certificate"}
         data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
         for case in matrix["cases"]:
             for repetition in range(matrix["repetitions"]):
