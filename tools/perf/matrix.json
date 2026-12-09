@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "kind": "local-closed-loop-screening",
+  "requests_per_trial": 5000,
+  "warmup_requests_per_trial": 1000,
+  "repetitions": 3,
+  "proxy_workers": 4,
+  "driver_workers": 2,
+  "origin_workers": 2,
+  "cases": [
+    {
+      "id": "http-fresh-1k-c1",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 1,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-fresh-1k-c32",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 32,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-fresh-64k-c32",
+      "mode": "http",
+      "response_bytes": 65536,
+      "upload_bytes": 0,
+      "concurrency": 32,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-fresh-1m-c8",
+      "mode": "http",
+      "response_bytes": 1048576,
+      "upload_bytes": 0,
+      "concurrency": 8,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-reuse-1k-c32",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 32,
+      "reuse": true,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-reuse-native-pool-1k-c32",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 32,
+      "reuse": true,
+      "upstream_pool": "native",
+      "logging": "off",
+      "direct_baseline": false
+    },
+    {
+      "id": "http-upload-64k-c16",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 65536,
+      "concurrency": 16,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "http-info-logging-1k-c16",
+      "mode": "http",
+      "response_bytes": 1024,
+      "upload_bytes": 0,
+      "concurrency": 16,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "info",
+      "direct_baseline": false
+    },
+    {
+      "id": "connect-fresh-1k-c1",
+      "mode": "echo",
+      "response_bytes": 0,
+      "upload_bytes": 1024,
+      "concurrency": 1,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "connect-fresh-64k-c32",
+      "mode": "echo",
+      "response_bytes": 0,
+      "upload_bytes": 65536,
+      "concurrency": 32,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "connect-reuse-1k-c32",
+      "mode": "echo",
+      "response_bytes": 0,
+      "upload_bytes": 1024,
+      "concurrency": 32,
+      "reuse": true,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": true
+    },
+    {
+      "id": "acl-deny-http-c32",
+      "mode": "deny",
+      "response_bytes": 0,
+      "upload_bytes": 0,
+      "concurrency": 32,
+      "reuse": false,
+      "upstream_pool": "matched",
+      "logging": "off",
+      "direct_baseline": false
+    }
+  ]
+}

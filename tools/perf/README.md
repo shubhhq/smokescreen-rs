@@ -1,0 +1,37 @@
+# Go/Rust performance evaluation
+
+`matrix.json` defines 12 local screening scenarios. `run.py` starts separate origin, proxy and load-generator processes for every trial, validates every successful response body/status and records raw timings plus process CPU and maximum RSS from `wait4`. Go adapters use the same pinned sources as the differential tests. Rust uses a release build of the actual proxy/application policy through a local-only benchmark example; the shipped CLI is unchanged.
+
+```sh
+python3 tools/perf/run.py /tmp/smokescreen-upstreams/smokescreen /tmp/smokescreen-upstreams/goproxy --out artifacts/perf/my-run
+```
+
+Use clean upstream checkouts at the pins in `docs/COMPATIBILITY.md`. Requires Go 1.26, stable Rust, Python 3.9+ and Unix `wait4`. Run from an otherwise quiet host. The runner builds both release proxies, records binary SHA-256 values, source revisions, toolchains, hardware and matrix configuration, randomizes implementation order deterministically within each repetition, and checkpoints `results.json` after every valid trial. Per-trial logs/configuration remain in the artifact directory. A dirty Rust checkout is explicitly recorded; commit the harness before collecting comparison evidence.
+
+## Matrix
+
+| Dimension | Cases |
+| --- | --- |
+| HTTP responses | Fresh downstream/upstream; 1 KiB at concurrency 1/32, 64 KiB at 32, 1 MiB at 8. |
+| HTTP reuse | Reused downstream at concurrency 32, with matched fresh upstreams, then Go native upstream pooling. Rust has no upstream pool in either case. |
+| HTTP upload | 64 KiB request and 1 KiB response, concurrency 16, fresh connections. |
+| Canonical logging | 1 KiB HTTP at concurrency 16 with each implementation's normal INFO decision logging to a regular file. Different log formats/buffering are part of this scenario. |
+| CONNECT setup | Fresh tunnel plus 1 KiB echo at concurrency 1, 64 KiB echo at 32. |
+| CONNECT transfer | Reused tunnel carrying 1 KiB echo transactions, concurrency 32. |
+| ACL deny | Fresh HTTP at concurrency 32; expected Go 407 versus Rust 403; no origin access. |
+
+Each trial performs 1,000 warmup operations, synchronizes workers, then measures 5,000 operations. Three repetitions are aggregated as median throughput and median per-trial p50/p95/p99, with min/max ranges. These percentiles are not pooled across trials. The fixed request budget bounds ephemeral-port churn. Samples can be short, especially for reused connections; this is a correctness-checked local screen, not sustained capacity, an open-loop latency distribution, or a soak test.
+
+Matched HTTP profiles disable Go's upstream connection pool because Rust does not implement one. The native-pooling row leaves Go's normal pool settings enabled; the distinction must remain visible. Direct-origin baselines are included for nine data-path scenarios. Direct reused HTTP has one connection per worker, whereas the matched proxies still open a new upstream per HTTP request.
+
+## Measurement boundaries
+
+- Proxy runtimes: four Tokio workers / `GOMAXPROCS=4`. Origin and driver: two Tokio workers each. All processes share one machine and its scheduler/network stack.
+- Real compiled ACL, fixed local DNS and test-only loopback allowance. No external DNS latency, inbound TLS/mTLS, CRL checking, proxy chaining, MITM, large ACLs or real WAN traffic.
+- All sockets use TCP_NODELAY on the Rust driver/origin. Successful HTTP body lengths and bytes are checked; echo bytes are checked after each transaction. Expected denies count as successful policy operations, not upstream errors.
+- Fresh HTTP latency includes downstream connection, authorization/DNS, upstream connection, request and complete response. Fresh CONNECT includes handshake plus an echo. Reused CONNECT measures echo transactions after warmup; it does not reevaluate the ACL on each payload.
+- Throughput uses successful measured operations divided by wall time from the synchronized start through final completion. Closed-loop workers introduce coordinated omission under stalls; do not interpret p99 as an offered-load SLO.
+- Payload MiB/s counts upload + response bytes (both directions for echo), excluding framing. It is not network wire bandwidth.
+- Resource figures are per-process lifetime CPU and peak RSS, including startup/warmup/teardown. They are not steady-state RSS, allocation counts or CPU solely during the timed window. Origin/driver resources are saved to reveal harness limits.
+- Logging disabled means request logs are filtered before formatting; startup readiness is still logged. INFO logs use each implementation's own buffering/format, to files on this machine; they are not equal-byte log workloads.
+- Treat differences within run-to-run ranges cautiously. Report per-scenario results, never a single combined speedup across unlike workloads. Broaden to time-based load, independent machines, longer samples, representative policy/TLS settings and profiling before setting production budgets.

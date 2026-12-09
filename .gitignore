@@ -5,3 +5,6 @@
 .env
 
 .compat-upstreams/
+
+/artifacts/
+__pycache__/

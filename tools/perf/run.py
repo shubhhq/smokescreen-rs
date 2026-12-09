@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Run local separate-process Go/Rust proxy screening with raw evidence."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import random
+import re
+import resource
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/compat"))
+from check import verify, SMOKESCREEN_PIN, GOPROXY_PIN  # noqa: E402
+
+
+def command(args, **kwargs):
+    return subprocess.run(args, check=True, text=True, **kwargs)
+
+
+def info(args):
+    return command(args, capture_output=True, cwd=ROOT).stdout.strip()
+
+
+def clean_env():
+    return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
+
+
+def reap(process, stop=False):
+    if stop:
+        process.terminate()
+    _, status, usage = os.wait4(process.pid, 0)
+    process.returncode = os.waitstatus_to_exitcode(status)
+    scale = 1048576 if sys.platform == "darwin" else 1024
+    return {"exit_code": process.returncode, "user_seconds": usage.ru_utime,
+            "system_seconds": usage.ru_stime, "peak_rss_mib": usage.ru_maxrss / scale}
+
+
+def ready(process, log):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        text = log.read_text(errors="replace")
+        for line in text.splitlines():
+            if "READY " in line or "listening" in line:
+                match = re.search(r"127\.0\.0\.1:(\d+)", line)
+                if match and int(match[1]):
+                    return f"127.0.0.1:{match[1]}"
+        # poll() reaps exited children, so only use it for failed startup.
+        if process.poll() is not None:
+            raise RuntimeError(f"process exited during startup: {text[-2000:]}")
+        time.sleep(0.01)
+    raise RuntimeError(f"readiness timeout: {log}")
+
+
+def build(upstream, goproxy, temp):
+    command(["cargo", "build", "--release", "--locked", "-p", "smokescreen-rs", "--example", "perf_proxy", "-p", "egress-proxy-core", "--example", "perf_io"], cwd=ROOT)
+    shutil.copy(ROOT / "tools/perf/proxy.go", temp / "main.go")
+    shutil.copy(upstream / "go.sum", temp / "go.sum")
+    with (temp / "go.sum").open("a") as out:
+        out.write((goproxy / "go.sum").read_text())
+    (temp / "go.mod").write_text("module smokescreen-perf\n\ngo 1.26.0\nrequire github.com/stripe/smokescreen/v2 v2.0.0\n")
+    env = dict(clean_env(), GOWORK="off")
+    command(["go", "mod", "edit", f"-replace=github.com/stripe/smokescreen/v2={upstream}", f"-replace=github.com/stripe/goproxy={goproxy}"], cwd=temp, env=env)
+    go = temp / "go-proxy"
+    command(["go", "build", "-mod=mod", "-trimpath", "-o", str(go), "."], cwd=temp, env=env)
+    # Cargo's actual target directory can be configured outside the repository.
+    metadata = json.loads(info(["cargo", "metadata", "--no-deps", "--format-version=1"]))
+    examples = Path(metadata["target_directory"]) / "release/examples"
+    return {"go": go, "rust": examples / "perf_proxy", "io": examples / "perf_io"}
+
+
+def trial(case, implementation, repetition, matrix, binaries, out):
+    prefix = out / f"{case['id']}-{implementation}-{repetition}"
+    origin_log = prefix.with_suffix(".origin.log")
+    proxy_log = prefix.with_suffix(".proxy.log")
+    origin = proxy = None
+    handles = []
+    metrics = {}
+    try:
+        origin_output = origin_log.open("w"); handles.append(origin_output)
+        origin_mode = "echo" if case["mode"] == "echo" else "http"
+        env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["origin_workers"]))
+        origin = subprocess.Popen([str(binaries["io"]), "origin", origin_mode, str(case["response_bytes"])], stdout=origin_output, stderr=origin_output, env=env)
+        origin_address = ready(origin, origin_log)
+        port = origin_address.rsplit(":", 1)[1]
+        target = origin_address
+        if implementation != "direct":
+            proxy_output = proxy_log.open("w"); handles.append(proxy_output)
+            env = dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["proxy_workers"]), GOMAXPROCS=str(matrix["proxy_workers"]))
+            if implementation == "go":
+                args = [str(binaries["go"]), "127.0.0.1:0", port, case["upstream_pool"], case["logging"]]
+            else:
+                config = prefix.with_suffix(".toml")
+                config.write_text(f'listen = "127.0.0.1:0"\nallowed_ports = [{port}]\nmax_connections = 1024\nshutdown_grace_seconds = 0\n[default]\naction = "enforce"\nallowed_domains = ["origin.test"]\n')
+                env["RUST_LOG"] = "info" if case["logging"] == "info" else "error,perf_proxy::runtime=info"
+                args = [str(binaries["rust"]), str(config)]
+            proxy = subprocess.Popen(args, stdout=proxy_output, stderr=proxy_output, env=env)
+            target = ready(proxy, proxy_log)
+        expected = (407 if implementation == "go" else 403) if case["mode"] == "deny" else 200
+        args = [str(binaries["io"]), "drive", target, port, case["mode"], "direct" if implementation == "direct" else "proxy", "reuse" if case["reuse"] else "fresh", str(case["response_bytes"]), str(case["upload_bytes"]), str(case["concurrency"]), str(matrix["requests_per_trial"]), str(matrix["warmup_requests_per_trial"]), str(expected)]
+        started = time.monotonic()
+        error_log = prefix.with_suffix(".driver.log")
+        with error_log.open("w") as errors:
+            driver = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errors, text=True, env=dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"])))
+            stdout = driver.stdout.read()
+            driver.stdout.close()
+            driver_usage = reap(driver)
+        metrics.update(json.loads(stdout))
+        metrics["driver_lifetime_seconds"] = time.monotonic() - started
+        metrics["driver_resource"] = driver_usage
+        if driver.returncode or metrics["errors"]:
+            raise RuntimeError(f"driver correctness failure: {error_log.read_text()}")
+        if proxy:
+            metrics["proxy_resource"] = reap(proxy, stop=True); proxy = None
+            if metrics["proxy_resource"]["exit_code"] != 0:
+                raise RuntimeError(f"proxy failed: {proxy_log.read_text()[-2000:]}")
+            metrics["proxy_log_bytes"] = proxy_log.stat().st_size
+        metrics["origin_resource"] = reap(origin, stop=True); origin = None
+        metrics.update(case_id=case["id"], implementation=implementation, repetition=repetition)
+        return metrics
+    finally:
+        for process in (proxy, origin):
+            if process is not None and process.returncode is None:
+                reap(process, stop=True)
+        for handle in handles:
+            handle.close()
+
+
+def summarize(data, out):
+    groups = {}
+    for row in data["trials"]:
+        groups.setdefault((row["case_id"], row["implementation"]), []).append(row)
+    summary = []
+    for (case, implementation), rows in groups.items():
+        entry = {"case_id": case, "implementation": implementation, "trials": len(rows)}
+        for key in ("operations_per_second", "payload_mib_per_second", "p50_us", "p95_us", "p99_us"):
+            values = [row[key] for row in rows]
+            entry[key] = statistics.median(values)
+            entry[key + "_range"] = [min(values), max(values)]
+        entry["errors"] = sum(row["errors"] for row in rows)
+        if implementation != "direct":
+            entry["proxy_peak_rss_mib"] = max(row["proxy_resource"]["peak_rss_mib"] for row in rows)
+            entry["proxy_cpu_seconds_median"] = statistics.median(row["proxy_resource"]["user_seconds"] + row["proxy_resource"]["system_seconds"] for row in rows)
+        entry["driver_cpu_seconds_median"] = statistics.median(row["driver_resource"]["user_seconds"] + row["driver_resource"]["system_seconds"] for row in rows)
+        summary.append(entry)
+    data["summary"] = summary
+    (out / "results.json").write_text(json.dumps(data, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("smokescreen", type=Path)
+    parser.add_argument("goproxy", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--case", action="append", help="limit to case IDs (pilot only)")
+    parser.add_argument("--requests", type=int)
+    parser.add_argument("--repetitions", type=int)
+    args = parser.parse_args()
+    upstream = verify(args.smokescreen, SMOKESCREEN_PIN)
+    goproxy = verify(args.goproxy, GOPROXY_PIN)
+    matrix = json.loads((ROOT / "tools/perf/matrix.json").read_text())
+    if args.requests:
+        matrix["requests_per_trial"] = args.requests
+        matrix["warmup_requests_per_trial"] = min(1000, args.requests // 5)
+    if args.repetitions:
+        matrix["repetitions"] = args.repetitions
+    if args.case:
+        matrix["cases"] = [case for case in matrix["cases"] if case["id"] in args.case]
+        if len(matrix["cases"]) != len(set(args.case)):
+            raise RuntimeError("unknown/duplicate case selection")
+    out = args.out.resolve(); out.mkdir(parents=True, exist_ok=False)
+    data = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "matrix": matrix, "source": {"rust_commit": info(["git", "rev-parse", "HEAD"]), "rust_dirty": bool(info(["git", "status", "--porcelain"])), "go_smokescreen": SMOKESCREEN_PIN, "go_goproxy": GOPROXY_PIN},
+            "environment": {"platform": platform.platform(), "machine": platform.machine(), "logical_cpus": os.cpu_count(), "rustc": info(["rustc", "-Vv"]), "go": info(["go", "version"]), "file_descriptor_limit": list(resource.getrlimit(resource.RLIMIT_NOFILE))}, "trials": []}
+    if sys.platform == "darwin":
+        data["environment"]["hardware"] = info(["sysctl", "-n", "hw.model", "hw.ncpu", "hw.memsize"])
+        data["environment"]["os"] = info(["sw_vers"])
+    with tempfile.TemporaryDirectory(prefix="smokescreen-perf-build-") as temp:
+        binaries = build(upstream, goproxy, Path(temp))
+        data["binary_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in binaries.items()}
+        for case in matrix["cases"]:
+            for repetition in range(matrix["repetitions"]):
+                implementations = ["go", "rust"] + (["direct"] if case["direct_baseline"] else [])
+                random.Random(20261209 + repetition).shuffle(implementations)
+                for implementation in implementations:
+                    print(f"RUN {case['id']} {implementation} trial {repetition+1}/{matrix['repetitions']}", flush=True)
+                    row = trial(case, implementation, repetition, matrix, binaries, out)
+                    data["trials"].append(row)
+                    summarize(data, out)
+                    print(f"  {row['operations_per_second']:.0f} ops/s, p99 {row['p99_us']:.0f} us, errors {row['errors']}", flush=True)
+    data["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    summarize(data, out)
+    print(f"RESULTS {out / 'results.json'}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
