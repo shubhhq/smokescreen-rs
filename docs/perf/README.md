@@ -53,3 +53,7 @@ The [larger headroom-control run](2026-12-09-conntrack-control/README.md) comple
 ## Paced-body failure retained
 
 [Initial slow-peer diagnostic](2026-12-10-slow-peer-diagnostic/README.md): 46/48 valid trials, one measured TLS upload timeout and one warmup failure. A missing driver flush on buffered transports is reproduced by a deterministic regression; the [matched workload/proxy/PKI control](2026-12-10-slow-peer-flush-control/README.md) completed 48/48 trials with 960 measured successes, zero errors/loss and 96 authentication gates passed. The CPU model changed between runners, so this supports the correction without proving each original timeout's cause. Original mTLS upload rows remain excluded from ranking. Failed rows are retained rather than retried into their averages.
+
+## Native DNS paths
+
+[Native versus fixed resolver evaluation](2026-12-10-dns/README.md): 24/24 valid trials, 4,800 measured successes and zero errors/loss. All 24 compiled Go/Rust native resolver probes returned only loopback; fixed/native trials use identical hostname/ACL inputs. Native cache behavior remains enabled, so this measures configured resolution paths rather than uncached wire latency. Full report retains protocol-dependent latency ordering and external-service/shared-host limits.

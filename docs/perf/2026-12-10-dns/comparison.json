@@ -1,0 +1,387 @@
+{
+  "run": 48400704207,
+  "source": {
+    "rust_commit": "f6b2dea838e169759af68f894c928124226e9da8",
+    "rust_dirty": false,
+    "go_smokescreen": "dfc1430b2d14ecbe2624d1805314ec34deaa320f",
+    "go_goproxy": "96784eea89f8aa308c0a95ad82959aa5aceca96c"
+  },
+  "binary_sha256": {
+    "go": "8ba6913cb013319a58dadee081def695af8e6e3ef2a866d642d6dc28ad67618d",
+    "rust": "4bc642ae6ae4f25e12d53f7604309340dd6a4917ff8a2a36435a760769bc0f5b",
+    "io": "63c6d5d77d6506df9e324e2e5ea48b989ed4a587f6460491e3278ad11cc9d925"
+  },
+  "dns_profile": {
+    "native": "Go net.DefaultResolver; Rust SystemResolver / Tokio lookup_host",
+    "fixture": "127.0.0.1.sslip.io",
+    "control": "same destination hostname/policy with a fixed test resolver",
+    "caching": "native host/recursive caches unmodified; not guaranteed uncached DNS or one wire query per request",
+    "preflight": "both compiled native resolver probes must return only 127.0.0.1 before each system-DNS trial; wall time includes process startup"
+  },
+  "policy_domains_sha256": "9f772d1067f17fc2e421a4c1ca9c0a8f17726a5030f03dadc833cc6efd862b76",
+  "native_resolver_probe_count": 24,
+  "totals": {
+    "requests": 4800,
+    "successes": 4800,
+    "warmup_successes": 960,
+    "errors": 0,
+    "overload_dropped": 0,
+    "scheduler_missed": 0,
+    "unmeasured_operations": 0
+  },
+  "raw_sha256": "b76fd2daabbe0f8779044f36fbe8ecb34ff48df16d8f37ee780817a2901fb0a7",
+  "summary": [
+    {
+      "case_id": "http-fixed-dns-20rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 19.999695042650018,
+      "operations_per_second_range": [
+        19.999653228012644,
+        19.999696822595897
+      ],
+      "payload_mib_per_second": 0.019530952190087908,
+      "payload_mib_per_second_range": [
+        0.019530911355481097,
+        0.019530953928316306
+      ],
+      "p50_us": 1230.595,
+      "p50_us_range": [
+        1226.998,
+        1250.098
+      ],
+      "p95_us": 1399.544,
+      "p95_us_range": [
+        1395.222,
+        1590.346
+      ],
+      "p99_us": 1675.598,
+      "p99_us_range": [
+        1588.918,
+        2108.804
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 1516.125,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 18.921875,
+      "proxy_cpu_seconds_median": 0.279868,
+      "driver_cpu_seconds_median": 0.10102799999999999
+    },
+    {
+      "case_id": "http-fixed-dns-20rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 19.999679217145165,
+      "operations_per_second_range": [
+        19.999645198294324,
+        19.99969499265155
+      ],
+      "payload_mib_per_second": 0.019530936735493325,
+      "payload_mib_per_second_range": [
+        0.0195309035139593,
+        0.019530952141261278
+      ],
+      "p50_us": 894.79,
+      "p50_us_range": [
+        856.272,
+        901.183
+      ],
+      "p95_us": 991.437,
+      "p95_us_range": [
+        978.753,
+        1044.76
+      ],
+      "p99_us": 1018.309,
+      "p99_us_range": [
+        1017.132,
+        1837.538
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 840.606,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.328125,
+      "proxy_cpu_seconds_median": 0.12495899999999999,
+      "driver_cpu_seconds_median": 0.098613
+    },
+    {
+      "case_id": "http-system-dns-20rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 19.99969067278424,
+      "operations_per_second_range": [
+        19.99963512665675,
+        19.999699564513143
+      ],
+      "payload_mib_per_second": 0.01953094792264086,
+      "payload_mib_per_second_range": [
+        0.01953089367837573,
+        0.019530956605969867
+      ],
+      "p50_us": 3930.387,
+      "p50_us_range": [
+        3783.17,
+        3970.131
+      ],
+      "p95_us": 6389.706,
+      "p95_us_range": [
+        4799.592,
+        110170.794
+      ],
+      "p99_us": 10842.679,
+      "p99_us_range": [
+        8306.801,
+        112006.797
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 10666.162,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.15625,
+      "proxy_cpu_seconds_median": 0.39652699999999996,
+      "driver_cpu_seconds_median": 0.1004
+    },
+    {
+      "case_id": "http-system-dns-20rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 19.99967993912203,
+      "operations_per_second_range": [
+        19.99966450962778,
+        19.99969012280127
+      ],
+      "payload_mib_per_second": 0.019530937440548856,
+      "payload_mib_per_second_range": [
+        0.01953092237268338,
+        0.019530947385548114
+      ],
+      "p50_us": 3607.108,
+      "p50_us_range": [
+        3567.827,
+        3648.318
+      ],
+      "p95_us": 4625.711,
+      "p95_us_range": [
+        4327.183,
+        4940.861
+      ],
+      "p99_us": 6144.66,
+      "p99_us_range": [
+        6099.893,
+        7085.302
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 5954.56,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.62890625,
+      "proxy_cpu_seconds_median": 0.20132499999999998,
+      "driver_cpu_seconds_median": 0.099511
+    },
+    {
+      "case_id": "echo-fixed-dns-20rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 19.999699938501912,
+      "operations_per_second_range": [
+        19.999652828026527,
+        19.99970217843495
+      ],
+      "payload_mib_per_second": 2.499962492312739,
+      "payload_mib_per_second_range": [
+        2.499956603503316,
+        2.499962772304369
+      ],
+      "p50_us": 1270.178,
+      "p50_us_range": [
+        1220.313,
+        1282.79
+      ],
+      "p95_us": 1501.74,
+      "p95_us_range": [
+        1416.778,
+        1516.894
+      ],
+      "p99_us": 1921.053,
+      "p99_us_range": [
+        1907.343,
+        1962.344
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 1697.899,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.25,
+      "proxy_cpu_seconds_median": 0.28665399999999996,
+      "driver_cpu_seconds_median": 0.12956
+    },
+    {
+      "case_id": "echo-fixed-dns-20rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 19.9996968125962,
+      "operations_per_second_range": [
+        19.999694194675914,
+        19.999714890064443
+      ],
+      "payload_mib_per_second": 2.499962101574525,
+      "payload_mib_per_second_range": [
+        2.4999617743344893,
+        2.4999643612580553
+      ],
+      "p50_us": 1020.981,
+      "p50_us_range": [
+        1018.645,
+        1045.68
+      ],
+      "p95_us": 1173.713,
+      "p95_us_range": [
+        1168.882,
+        1182.193
+      ],
+      "p99_us": 1238.436,
+      "p99_us_range": [
+        1230.326,
+        1267.359
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 1052.329,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.41015625,
+      "proxy_cpu_seconds_median": 0.178529,
+      "driver_cpu_seconds_median": 0.12775999999999998
+    },
+    {
+      "case_id": "echo-system-dns-20rps",
+      "implementation": "go",
+      "trials": 3,
+      "operations_per_second": 19.999689906807966,
+      "operations_per_second_range": [
+        19.999581658750653,
+        19.999698370549087
+      ],
+      "payload_mib_per_second": 2.4999612383509957,
+      "payload_mib_per_second_range": [
+        2.4999477073438316,
+        2.499962296318636
+      ],
+      "p50_us": 3963.57,
+      "p50_us_range": [
+        3857.157,
+        4033.276
+      ],
+      "p95_us": 4778.601,
+      "p95_us_range": [
+        4758.843,
+        71783.34
+      ],
+      "p99_us": 5308.953,
+      "p99_us_range": [
+        5273.95,
+        121227.312
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 5146.425,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 19.5390625,
+      "proxy_cpu_seconds_median": 0.407849,
+      "driver_cpu_seconds_median": 0.129618
+    },
+    {
+      "case_id": "echo-system-dns-20rps",
+      "implementation": "rust",
+      "trials": 3,
+      "operations_per_second": 19.999693612693733,
+      "operations_per_second_range": [
+        19.999644466320323,
+        19.99974057736505
+      ],
+      "payload_mib_per_second": 2.4999617015867166,
+      "payload_mib_per_second_range": [
+        2.4999555582900403,
+        2.499967572170631
+      ],
+      "p50_us": 3757.256,
+      "p50_us_range": [
+        3536.321,
+        3819.399
+      ],
+      "p95_us": 4958.904,
+      "p95_us_range": [
+        4859.96,
+        5551.793
+      ],
+      "p99_us": 8520.6,
+      "p99_us_range": [
+        7743.917,
+        11423.438
+      ],
+      "requests": 600,
+      "successes": 600,
+      "admitted": 600,
+      "overload_dropped": 0,
+      "scheduler_missed": 0,
+      "offered_load_achieved": true,
+      "service_p99_us": 8359.885,
+      "errors": 0,
+      "unmeasured_operations": 0,
+      "valid_trials": 3,
+      "comparison_valid": true,
+      "proxy_peak_rss_mib": 6.41796875,
+      "proxy_cpu_seconds_median": 0.249378,
+      "driver_cpu_seconds_median": 0.128212
+    }
+  ]
+}
