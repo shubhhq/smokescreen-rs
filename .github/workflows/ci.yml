@@ -16,6 +16,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo build --release --locked -p egress-proxy-core --example perf_io
+      - run: python3 tools/perf/test_harness.py
   compatibility:
     runs-on: ubuntu-latest
     steps:

@@ -11,6 +11,7 @@ import random
 import re
 import resource
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -20,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/compat"))
 from check import verify, SMOKESCREEN_PIN, GOPROXY_PIN  # noqa: E402
+from telemetry import Sampler, snapshot  # noqa: E402
 
 
 def command(args, **kwargs):
@@ -34,7 +36,7 @@ def clean_env():
     return {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
 
 
-def reap(process, stop=False):
+def reap(process, stop=False, timeout_seconds=10):
     # Linux wait4's maximum RSS can retain the Python launcher's pre-exec high
     # water mark. Read the executed proxy's own high water mark before shutdown.
     executable_rss = None
@@ -46,12 +48,23 @@ def reap(process, stop=False):
         except (FileNotFoundError, ProcessLookupError):
             pass
     if stop:
-        process.terminate()
-    _, status, usage = os.wait4(process.pid, 0)
+        os.kill(process.pid, signal.SIGTERM)
+    deadline = time.monotonic() + timeout_seconds
+    timed_out = False
+    while True:
+        pid, status, usage = os.wait4(process.pid, os.WNOHANG)
+        if pid:
+            break
+        if time.monotonic() >= deadline:
+            os.kill(process.pid, signal.SIGKILL)
+            _, status, usage = os.wait4(process.pid, 0)
+            timed_out = True
+            break
+        time.sleep(0.01)
     process.returncode = os.waitstatus_to_exitcode(status)
     scale = 1048576 if sys.platform == "darwin" else 1024
     raw_rss = usage.ru_maxrss / scale
-    return {"exit_code": process.returncode, "user_seconds": usage.ru_utime,
+    return {"exit_code": process.returncode, "watchdog_timed_out": timed_out, "user_seconds": usage.ru_utime,
             "system_seconds": usage.ru_stime,
             "peak_rss_mib": executable_rss if sys.platform.startswith("linux") else raw_rss,
             "wait4_peak_rss_mib": raw_rss,
@@ -161,18 +174,29 @@ def trial(case, implementation, repetition, matrix, binaries, out):
         error_log = prefix.with_suffix(".driver.log")
         with error_log.open("w") as errors:
             driver = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errors, text=True, env=dict(clean_env(), TOKIO_WORKER_THREADS=str(matrix["driver_workers"])))
-            stdout = driver.stdout.read()
-            driver.stdout.close()
-            driver_usage = reap(driver)
+            pids = {"origin": origin.pid, "driver": driver.pid}
+            if proxy:
+                pids["proxy"] = proxy.pid
+            metrics["telemetry_before"] = snapshot(pids)
+            with Sampler(prefix.with_suffix(".telemetry.jsonl"), pids) as sampler:
+                # The driver emits a single bounded JSON line, smaller than a
+                # pipe buffer. Reap with a deadline before reading that line.
+                driver_usage = reap(driver, timeout_seconds=matrix["trial_timeout_seconds"])
+                stdout = driver.stdout.read()
+                driver.stdout.close()
+            metrics["telemetry_after"] = snapshot(pids)
+            metrics["telemetry_failure"] = sampler.failure
         if stdout.strip():
             metrics.update(json.loads(stdout))
         else:
             metrics.update(requests=matrix["requests_per_trial"], warmup_requests=matrix["warmup_requests_per_trial"], successes=0, errors=0, unmeasured_operations=matrix["requests_per_trial"], elapsed_seconds=None, operations_per_second=None, payload_mib_per_second=None, p50_us=None, p95_us=None, p99_us=None, max_us=None)
         metrics["driver_lifetime_seconds"] = time.monotonic() - started
         metrics["driver_resource"] = driver_usage
-        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip())
+        metrics["valid"] = driver.returncode == 0 and metrics["errors"] == 0 and bool(stdout.strip()) and metrics["successes"] == matrix["requests_per_trial"] and metrics.get("unmeasured_operations", 0) == 0
         if not metrics["valid"]:
             metrics["failure"] = error_log.read_text()
+            if driver_usage["watchdog_timed_out"]:
+                metrics["failure"] += "\ntrial watchdog deadline reached"
             prefix.with_suffix(".failed.json").write_text(json.dumps(metrics, indent=2) + "\n")
         if proxy:
             metrics["proxy_resource"] = reap(proxy, stop=True); proxy = None
@@ -180,6 +204,7 @@ def trial(case, implementation, repetition, matrix, binaries, out):
                 raise RuntimeError(f"proxy failed: {proxy_log.read_text()[-2000:]}")
             metrics["proxy_log_bytes"] = proxy_log.stat().st_size
         metrics["origin_resource"] = reap(origin, stop=True); origin = None
+        metrics["telemetry_after_cleanup"] = snapshot()
         metrics.update(case_id=case["id"], implementation=implementation, repetition=repetition)
         return metrics
     finally:
@@ -202,6 +227,7 @@ def summarize(data, out):
             entry[key] = statistics.median(values) if values else None
             entry[key + "_range"] = [min(values), max(values)] if values else [None, None]
         entry["errors"] = sum(row["errors"] for row in rows)
+        entry["unmeasured_operations"] = sum(row.get("unmeasured_operations", 0) for row in rows)
         entry["valid_trials"] = sum(row.get("valid", True) for row in rows)
         entry["comparison_valid"] = entry["valid_trials"] == data["matrix"]["repetitions"] and not entry["errors"]
         if implementation != "direct":
@@ -221,11 +247,18 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--case", action="append", help="limit to case IDs (pilot only)")
     parser.add_argument("--requests", type=int)
+    parser.add_argument("--trial-timeout", type=float, default=120)
+    parser.add_argument("--cooldown", type=float, default=0, help="explicit pause between trials for isolated controls")
     parser.add_argument("--repetitions", type=int)
     args = parser.parse_args()
     upstream = verify(args.smokescreen, SMOKESCREEN_PIN)
     goproxy = verify(args.goproxy, GOPROXY_PIN)
     matrix = json.loads((ROOT / "tools/perf/matrix.json").read_text())
+    if not 0 < args.trial_timeout <= 600 or not 0 <= args.cooldown <= 120:
+        raise RuntimeError("invalid trial timeout/cooldown")
+    matrix["trial_timeout_seconds"] = args.trial_timeout
+    matrix["cooldown_seconds"] = args.cooldown
+    matrix["telemetry"] = "read-only kernel/process snapshots at one-second intervals"
     if args.requests:
         matrix["requests_per_trial"] = args.requests
         matrix["warmup_requests_per_trial"] = min(1000, args.requests // 5)
@@ -253,6 +286,8 @@ def main():
                 random.Random(20261209 + repetition).shuffle(implementations)
                 for implementation in implementations:
                     print(f"RUN {case['id']} {implementation} trial {repetition+1}/{matrix['repetitions']}", flush=True)
+                    if data["trials"] and args.cooldown:
+                        time.sleep(args.cooldown)
                     pressure = wait_for_ports(matrix)
                     try:
                         row = trial(case, implementation, repetition, matrix, binaries, out)

@@ -2,7 +2,10 @@
 use std::{
     error::Error,
     net::SocketAddr,
-    sync::{Arc, OnceLock},
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 use tokio::{
@@ -284,20 +287,25 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
     let barrier = Arc::new(Barrier::new(concurrency));
     let start = Arc::new(OnceLock::new());
     let mut workers = JoinSet::new();
+    let failed = Arc::new(AtomicBool::new(false));
     for worker in 0..concurrency {
         let case = case.clone();
         let request = request.clone();
         let barrier = barrier.clone();
         let start = start.clone();
+        let failed = failed.clone();
         workers.spawn(async move {
             let mut connection = None;
             let mut phase = "start";
             for _ in 0..warmup / concurrency + usize::from(worker < warmup % concurrency) {
-                timeout(
+                let result = timeout(
                     Duration::from_secs(10),
                     operation(&case, &mut connection, &request, &mut phase),
                 )
-                .await??;
+                .await;
+                if !matches!(result, Ok(Ok(()))) {
+                    return Err(format!("warmup failed during {phase}: {result:?}").into());
+                }
             }
             if barrier.wait().await.is_leader() {
                 let _ = start.set(Instant::now());
@@ -306,6 +314,9 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
             let mut latencies = Vec::with_capacity(requests / concurrency + 1);
             let mut errors = 0u64;
             for _ in 0..requests / concurrency + usize::from(worker < requests % concurrency) {
+                if failed.load(Ordering::Relaxed) {
+                    break;
+                }
                 let before = Instant::now();
                 match timeout(
                     Duration::from_secs(10),
@@ -319,7 +330,8 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
                             eprintln!("benchmark error during {phase}: {result:?}");
                         }
                         errors += 1;
-                        connection = None;
+                        failed.store(true, Ordering::Relaxed);
+                        break;
                     }
                 }
             }
@@ -352,8 +364,9 @@ async fn drive(args: &[String]) -> Result<(), ErrorBox> {
     } else {
         case.response + case.upload.len()
     };
+    let unmeasured = requests - success - errors as usize;
     println!(
-        "{{\"requests\":{requests},\"warmup_requests\":{warmup},\"successes\":{success},\"errors\":{errors},\"elapsed_seconds\":{elapsed},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"max_us\":{}}}",
+        "{{\"unmeasured_operations\":{unmeasured},\"requests\":{requests},\"warmup_requests\":{warmup},\"successes\":{success},\"errors\":{errors},\"elapsed_seconds\":{elapsed},\"operations_per_second\":{},\"payload_mib_per_second\":{},\"p50_us\":{},\"p95_us\":{},\"p99_us\":{},\"max_us\":{}}}",
         success as f64 / elapsed,
         success as f64 * payload as f64 / 1048576.0 / elapsed,
         percentile(50),
