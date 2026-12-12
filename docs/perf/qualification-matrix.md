@@ -30,5 +30,3 @@ A **valid trial** has usable measurement/accounting; open-loop validity permits 
 - Process memory: executed-process lifetime peaks are reported on Linux. All 4,680 minute-scale role points are retained, including flags for observed VmHWM decreases/final-peak discrepancies. Samples include warmup without exact phase markers; Linux RSS/HWM are approximate, and sampled maxima can miss brief peaks. No steady-state/leak assertion follows.
 - Failure attribution: captured Linux conntrack exhaustion is diagnosed; earlier Mac failures remain unclassified. Buffered TLS writes are a confirmed driver defect, while individual original upload timeout attribution retains runner/control limits.
 - Wider operational behavior: upstream TLS, DNS TTL/rebinding change scenarios, revocation refresh/expiry and longer soaks remain unmeasured. Existing DNS/IP authorization, identity isolation and policy boundaries must remain intact.
-
-The broader Workboard remains active. Neon compatibility/chaining ownership and model gates are unchanged; these performance results do not authorize bypassing those gates or claim full upstream feature parity.

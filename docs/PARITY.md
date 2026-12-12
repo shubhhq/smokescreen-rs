@@ -27,15 +27,4 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | Upstream CLI/config/auth/PROXY-protocol parity | Pending | CLI only implements --config and --check. Authentication is mTLS or anonymous default ACL; no trusted-header role source, proxy auth or PROXY protocol. |
 | Release qualification | Pending | 51 differential ACL/wire fixtures established; broader fixtures, parser fuzzing, sustained load/memory checks, and independent security review pending. See [COMPATIBILITY.md](COMPATIBILITY.md). |
 
-## Implementation boundaries
-
-`egress-proxy-core` owns HTTP, hooks, resolution, validated dialing, streaming and task lifetime. `smokescreen-rs` owns immutable compiled ACLs, certificate identity, configuration, reload and process signals. Neither layer depends on Go or buffers whole request bodies. Hooks deliberately have access to streaming bodies; a custom hook can choose to buffer, but the default path does not.
-
-The transport is still replaceable. Reconsider Hudsucker/Rama when adding interception if it reduces maintenance and can pass the same DNS/policy/streaming tests. No framework migration is necessary for this milestone.
-
-## Next acceptance gates
-
-1. Add upstream-derived behavior fixtures before claiming full v1 ACL/HTTP compatibility; exercise numeric/IDNA authorities, framing ambiguity, partial writes, half-close and slow peers.
-2. Add upstream proxy chaining and direct WebSocket forwarding behind the same validated dial boundary.
-3. Implement optional MITM with inner/outer authorization and identity tests. Keep it disabled by default.
-4. Measure pooling, TLS, logging and ACL-heavy workloads, then set reproducible throughput, tail latency and memory budgets. Never trade correctness for a local benchmark number.
+See the [roadmap](ROADMAP.md) for remaining work.
