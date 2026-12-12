@@ -2,6 +2,8 @@
 mod acl;
 pub mod admin;
 mod glob;
+mod startup;
+pub use startup::Startup;
 pub mod tls;
 pub use acl::{Action, RuleConfig};
 
@@ -21,6 +23,8 @@ use std::{
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub listen: SocketAddr,
+    #[serde(skip)]
+    require_role: bool,
     #[serde(default)]
     pub allowed_domains: Vec<String>,
     #[serde(default = "allowed_ports")]
@@ -164,7 +168,12 @@ impl Config {
         let mut ports = self.allowed_ports.clone();
         ports.sort_unstable();
         ports.dedup();
-        Ok(EgressPolicy { acl, ports, denied })
+        Ok(EgressPolicy {
+            acl,
+            ports,
+            denied,
+            require_role: self.require_role,
+        })
     }
     /// Only policy changes take effect live; transport changes require restart.
     pub fn validate_reload(&self, next: &Self) -> Result<(), ConfigError> {
@@ -202,11 +211,15 @@ impl Config {
 #[derive(Debug)]
 pub struct EgressPolicy {
     acl: acl::Acl,
+    require_role: bool,
     ports: Vec<u16>,
     denied: Vec<IpNet>,
 }
 impl EgressPolicy {
     fn decide(&self, identity: Option<&str>, host: &str, port: u16) -> Decision {
+        if self.require_role && identity.is_none_or(str::is_empty) {
+            return Decision::deny("missing client role");
+        }
         if self.ports.binary_search(&port).is_err() {
             return Decision::deny("port is not allowed");
         }

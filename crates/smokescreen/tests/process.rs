@@ -375,9 +375,13 @@ impl Resolver for LocalResolver {
 #[ignore = "child-process entry point, launched explicitly by the process harness"]
 async fn local_transport_fixture() {
     let path = std::env::var_os("SMOKESCREEN_TEST_CONFIG").expect("fixture config path");
-    runtime::run(path.into(), false, |policy, limits| {
-        Proxy::new(LocalPolicy(policy), limits).with_resolver(LocalResolver)
-    })
+    runtime::run(
+        smokescreen_rs::Startup {
+            config: Some(path.into()),
+            ..Default::default()
+        },
+        |policy, limits| Proxy::new(LocalPolicy(policy), limits).with_resolver(LocalResolver),
+    )
     .await
     .unwrap();
 }
@@ -506,4 +510,54 @@ async fn sigterm_allows_active_response_to_complete_within_grace() {
 #[tokio::test]
 async fn sigterm_cancels_unfinished_response_at_grace_deadline() {
     drain_response(false).await;
+}
+
+#[test]
+fn go_cli_resolves_from_working_directory_and_rejects_unsupported_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("nested")).unwrap();
+    let file = dir.path().join("nested/config.yaml");
+    std::fs::write(dir.path().join("acl.yaml"),"version: v2\nservices: [{name: client, action: enforce, allow: [{domains: [example.org]}]}]").unwrap();
+    let check = |flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_smokescreen-rs"))
+            .current_dir(dir.path())
+            .arg("--check")
+            .args(flags)
+            .output()
+            .unwrap()
+    };
+    let args = ["--config-file", "nested/config.yaml"];
+    std::fs::write(&file, "acl_file: acl.yaml\n").unwrap();
+    let output = check(&args);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        check(&["--egress-acl-file", "acl.yaml", "--listen-port", "0"])
+            .status
+            .success()
+    );
+    assert!(
+        !check(&[
+            "--config",
+            "config.toml",
+            "--config-file",
+            "nested/config.yaml"
+        ])
+        .status
+        .success()
+    );
+    assert!(!check(&["--listen-port", "0"]).status.success());
+    for field in [
+        "allow_ranges: [10.0.0.0/8]",
+        "support_proxy_protocol: true",
+        "port: 65536",
+        "connect_timeout: 0s",
+        "deny_ranges: [invalid]",
+    ] {
+        std::fs::write(&file, format!("acl_file: acl.yaml\n{field}\n")).unwrap();
+        assert!(!check(&args).status.success(), "{field}");
+    }
 }

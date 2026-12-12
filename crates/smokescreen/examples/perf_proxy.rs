@@ -53,13 +53,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         "system" => true,
         _ => return Err("unknown benchmark DNS mode".into()),
     };
-    runtime::run(path.into(), false, move |policy, limits| {
-        let proxy = Proxy::new(LocalPolicy(policy), limits);
-        if system {
-            proxy
-        } else {
-            proxy.with_resolver(LocalResolver { host })
-        }
-    })
+    runtime::run(
+        smokescreen_rs::Startup {
+            config: Some(path.into()),
+            ..Default::default()
+        },
+        move |policy, limits| {
+            let proxy = Proxy::new(LocalPolicy(policy), limits);
+            if system {
+                proxy
+            } else {
+                proxy.with_resolver(LocalResolver { host })
+            }
+        },
+    )
     .await
 }

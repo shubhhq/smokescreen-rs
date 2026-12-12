@@ -14,7 +14,7 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | Per-service/default ACL and project | Implemented | Missing role uses default or denies; project included in decision logs. |
 | Enforce/report/open and global lists | Implemented | Upstream v1 ordering: service allow, global deny, global allow, then action. Report mode never bypasses port/IP checks. |
 | Domain normalization and globs | Implemented with differences | Exact hosts hashed; leading subdomain, whole-label and prefix/suffix label wildcards compiled once. IDNA and PSL checks. Config accepts canonicalizable case/Unicode instead of requiring upstream-normalized text. Embedded PSL version follows Cargo.lock. |
-| Smokescreen v1 YAML ACL | Supported subset | Services, default, projects, modes, global lists and unsafe cross-PSL flag. Unsupported nonempty MITM/external-proxy settings fail startup. Operational config remains TOML; no v2 policy format. |
+| Smokescreen v1 and v2 YAML ACLs | Supported subset | Service/default and global rules. See [input compatibility](COMPATIBILITY.md) for supported fields and rule precedence. |
 | goproxy request/response hooks | Implemented subset | Async ordered hooks, local responses, URI rewrites reauthorized after hooks, shared typed request context. Response hooks apply to errors/local/upstream responses. No Go-style predicate DSL or arbitrary hijack API. |
 | Timeouts, capacity and lifecycle | Implemented subset | Separate dial/header/TLS/idle/lifetime limits; tunnel retains connection permit; SIGINT/SIGTERM stop admission, drain to deadline, then cancel tasks. No per-role rate/tunnel quotas or Einhorn socket inheritance. |
 | Policy reload | Implemented | SIGHUP compiles off runtime, atomic swap; one immutable policy per request. Invalid or transport-changing reload retains old policy. Existing CONNECT tunnels retain their admission decision. |
@@ -24,7 +24,7 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | Direct WebSocket upgrades | Pending | Upgrade forwarding, message hooks and cancellation tests before exposing this path. Requests currently fail explicitly. |
 | IP allow overrides and exact IP classifier parity | Pending | Current classifier is conservative; built-in special-use denies cannot be overridden. Numeric IP targets denied by application policy. |
 | Connection pooling / HTTP/2 | Pending | No upstream pool. Pooling must key by policy/identity and pinned endpoint; benchmark before and after. No HTTP/2 proxy listener. |
-| Upstream CLI/config/auth/PROXY-protocol parity | Pending | CLI only implements --config and --check. Authentication is mTLS or anonymous default ACL; no trusted-header role source, proxy auth or PROXY protocol. |
+| Go CLI, configuration and authentication | Supported subset | Runtime YAML, listener and ACL flags, timeouts, deny ranges and mTLS. No proxy authentication, trusted-header role source or PROXY protocol. |
 | Release qualification | Pending | 51 differential ACL/wire fixtures established; broader fixtures, parser fuzzing, sustained load/memory checks, and independent security review pending. See [COMPATIBILITY.md](COMPATIBILITY.md). |
 
 See the [roadmap](ROADMAP.md) for remaining work.

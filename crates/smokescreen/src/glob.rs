@@ -92,7 +92,18 @@ impl Domains {
         }
         Ok(result)
     }
-    /// `cross_public_suffix` is used only by global denials, matching upstream.
+    // v2 permits literal IP entries. They never bypass the application's
+    // independent numeric destination check.
+    pub fn compile_v2(patterns: Vec<String>) -> Result<Self, ConfigError> {
+        let (ips, names): (Vec<_>, Vec<_>) = patterns
+            .into_iter()
+            .partition(|value| value.parse::<IpAddr>().is_ok());
+        let mut result = Self::compile(&names)?;
+        result
+            .exact
+            .extend(ips.into_iter().map(String::into_boxed_str));
+        Ok(result)
+    }
     pub fn matches(&self, host: &str, cross_public_suffix: bool) -> bool {
         self.exact.contains(host)
             || self.wildcards.iter().any(|glob| match glob {

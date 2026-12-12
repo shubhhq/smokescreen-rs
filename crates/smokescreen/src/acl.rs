@@ -1,3 +1,4 @@
+mod v2;
 use crate::{ConfigError, glob::Domains};
 use egress_proxy_core::Decision;
 use serde::Deserialize;
@@ -24,6 +25,7 @@ struct Rule {
     action: Action,
     project: Option<Arc<str>>,
     domains: Domains,
+    deny: Domains,
 }
 impl Rule {
     fn compile(config: RuleConfig) -> Result<Self, ConfigError> {
@@ -31,6 +33,7 @@ impl Rule {
             action: config.action,
             project: (!config.project.is_empty()).then(|| Arc::from(config.project)),
             domains: Domains::compile(&config.allowed_domains)?,
+            deny: Domains::default(),
         })
     }
 }
@@ -41,6 +44,7 @@ pub(crate) struct Acl {
     allow: Domains,
     deny: Domains,
     cross_public_suffix: bool,
+    global_deny_first: bool,
 }
 impl Acl {
     pub fn compile(
@@ -63,6 +67,7 @@ impl Acl {
             allow: Domains::compile(allow)?,
             deny: Domains::compile(deny)?,
             cross_public_suffix,
+            global_deny_first: false,
         })
     }
     pub fn decide(&self, identity: Option<&str>, host: &str) -> Decision {
@@ -72,10 +77,15 @@ impl Acl {
         else {
             return Decision::deny("no rule matched");
         };
-        // Preserve upstream v1 ordering, including service allow overriding global deny.
-        let mut decision = if rule.domains.matches(host, self.cross_public_suffix) {
+        // v1 service allows override global denies. v2 exceptions must be explicit
+        // and are currently rejected by the parser.
+        let mut decision = if rule.deny.matches(host, true) {
+            Decision::deny("host matched denied domain in rule")
+        } else if self.global_deny_first && self.deny.matches(host, true) {
+            Decision::deny("host matched rule in global deny list")
+        } else if rule.domains.matches(host, self.cross_public_suffix) {
             Decision::allow("host matched allowed domain in rule")
-        } else if self.deny.matches(host, true) {
+        } else if !self.global_deny_first && self.deny.matches(host, true) {
             Decision::deny("host matched rule in global deny list")
         } else if self.allow.matches(host, self.cross_public_suffix) {
             Decision::allow("host matched rule in global allow list")
@@ -94,10 +104,19 @@ impl Acl {
         decision
     }
     pub fn from_yaml(input: &str) -> Result<Self, ConfigError> {
+        #[derive(Deserialize)]
+        struct Header {
+            version: String,
+        }
+        let header: Header = serde_yaml_ng::from_str(input)
+            .map_err(|err| ConfigError(format!("invalid ACL YAML: {err}")))?;
+        if header.version == "v2" {
+            return v2::parse(input);
+        }
         let yaml: YamlAcl = serde_yaml_ng::from_str(input)
             .map_err(|err| ConfigError(format!("invalid v1 ACL YAML: {err}")))?;
         if yaml.version != "v1" {
-            return Err(ConfigError("ACL version must be v1".into()));
+            return Err(ConfigError("ACL version must be v1 or v2".into()));
         }
         let services = yaml
             .services

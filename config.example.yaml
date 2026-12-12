@@ -1,0 +1,12 @@
+# Go-compatible runtime settings. Run from the repository root.
+ip: 127.0.0.1
+port: 4750
+acl_file: acl.example.yaml
+connect_timeout: 10s
+idle_timeout: 1m
+exit_timeout: 5s
+# Role-based ACLs require a client certificate. Supply your own PEM files.
+# tls:
+#   cert_file: certs/server.pem
+#   key_file: certs/server.key
+#   client_ca_files: [certs/client-ca.pem]

@@ -68,6 +68,16 @@ def main():
         env = {key: value for key, value in os.environ.items() if key.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
         env["GOWORK"] = "off"
         run(["go", "mod", "edit", f"-replace=github.com/stripe/smokescreen/v2={upstream}", f"-replace=github.com/stripe/goproxy={goproxy}"], cwd=temp, env=env)
+        # Use the upstream working directory so both binaries resolve the
+        # sample's relative ACL path exactly as written.
+        cmd = upstream / "cmd"
+        sample = "testdata/config.yaml"
+        run(["go", "run", "-mod=vendor", "./check_config", sample],
+            cwd=cmd, env=env, stdout=subprocess.DEVNULL)
+        run(["cargo", "run", "--locked", "--manifest-path", str(ROOT / "Cargo.toml"),
+             "-p", "smokescreen-rs", "--", "--config-file", sample, "--check"],
+            cwd=cmd, env=env)
+        print("PASS: Go and Rust accepted the upstream runtime YAML and v2 ACL")
         rust_outputs = {}
         for mode in ("acl", "wire"):
             with (temp / f"go-{mode}.tsv").open("w") as out:

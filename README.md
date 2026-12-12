@@ -2,7 +2,7 @@
 
 Experimental Rust egress proxy with streaming HTTP/1, opaque CONNECT, service ACLs, mTLS and DNS-pinned dialing.
 
-**Migration from Go requires configuration changes.** Rust uses TOML and accepts a subset of v1 YAML ACLs. See [input compatibility](docs/COMPATIBILITY.md) and [feature gaps](docs/PARITY.md).
+Use `--config` for TOML or `--config-file` for [Go YAML](config.example.yaml). Check [supported settings and ACLs](docs/COMPATIBILITY.md) and [feature gaps](docs/PARITY.md) before migrating.
 
 ## Run locally
 

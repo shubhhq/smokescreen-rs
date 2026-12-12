@@ -1,6 +1,6 @@
 use egress_proxy_core::{Limits, Policy, Proxy};
-use smokescreen_rs::{Config, ReloadablePolicy, admin};
-use std::{error::Error, path::PathBuf, sync::Arc};
+use smokescreen_rs::{Config, ReloadablePolicy, Startup, admin};
+use std::{error::Error, sync::Arc};
 use tokio::{net::TcpListener, sync::watch};
 use tracing_subscriber::EnvFilter;
 
@@ -9,8 +9,7 @@ type BoxError = Box<dyn Error + Send + Sync>;
 // The CLI and local process tests share the complete lifecycle. Only tests
 // substitute transport; the shipped binary always constructs the standard proxy.
 pub async fn run<P: Policy>(
-    path: PathBuf,
-    check: bool,
+    startup: Startup,
     make_proxy: impl FnOnce(Arc<ReloadablePolicy>, Limits) -> Proxy<P>,
 ) -> Result<(), BoxError> {
     // Keep normal log I/O off Tokio workers without unbounded buffering or
@@ -25,17 +24,17 @@ pub async fn run<P: Policy>(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
-    let config_path = path.clone();
+    let source = startup.clone();
     // Parsing, trust-store construction and ACL compilation are startup/reload
     // work; none of this blocks the async runtime or a request handler.
     let (config, policy, tls) = tokio::task::spawn_blocking(move || -> Result<_, BoxError> {
-        let config = Config::load(&config_path)?;
+        let config = source.load()?;
         let policy = config.build_policy()?;
         let tls = config.tls.as_ref().map(|tls| tls.build()).transpose()?;
         Ok((config, policy, tls))
     })
     .await??;
-    if check {
+    if startup.check {
         println!("configuration valid");
         return Ok(());
     }
@@ -59,7 +58,7 @@ pub async fn run<P: Policy>(
         let _ = signal_stop.send(true);
         tracing::info!("shutdown requested");
     });
-    let reload = spawn_reload(path, Arc::new(config), policy, stopped.clone())?;
+    let reload = spawn_reload(startup, Arc::new(config), policy, stopped.clone())?;
     let admin_task = if let Some(listener) = admin_listener {
         tracing::info!(address = %listener.local_addr()?, "admin listening");
         let metrics = proxy.metrics();
@@ -116,7 +115,7 @@ fn shutdown_signal() -> std::io::Result<impl std::future::Future<Output = std::i
 }
 
 fn spawn_reload(
-    path: PathBuf,
+    startup: Startup,
     current: Arc<Config>,
     policy: Arc<ReloadablePolicy>,
     stopped: watch::Receiver<bool>,
@@ -126,19 +125,19 @@ fn spawn_reload(
         use tokio::signal::unix::{SignalKind, signal};
         let hangup = signal(SignalKind::hangup())?;
         Ok(tokio::spawn(reload_loop(
-            path, current, policy, stopped, hangup,
+            startup, current, policy, stopped, hangup,
         )))
     }
     #[cfg(not(unix))]
     {
-        let _ = (path, current, policy);
+        let _ = (startup, current, policy);
         Ok(tokio::spawn(wait_stop(stopped)))
     }
 }
 
 #[cfg(unix)]
 async fn reload_loop(
-    path: PathBuf,
+    startup: Startup,
     current: Arc<Config>,
     policy: Arc<ReloadablePolicy>,
     mut stopped: watch::Receiver<bool>,
@@ -151,10 +150,10 @@ async fn reload_loop(
             }
             signal = hangup.recv() => {
                 if signal.is_none() { return; }
-                let path = path.clone();
+                let source = startup.clone();
                 let current = current.clone();
                 let loaded = tokio::task::spawn_blocking(move || -> Result<_, BoxError> {
-                    let config = Config::load(&path)?;
+                    let config = source.load()?;
                     current.validate_reload(&config)?;
                     Ok(config.build_policy()?)
                 }).await;

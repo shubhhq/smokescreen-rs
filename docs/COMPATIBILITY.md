@@ -1,14 +1,21 @@
 # Migrating from Go Smokescreen
 
-Rust requires a TOML runtime config. The pinned Go sample files gave these results with Rust’s `--check` command.
+Validate a [Go YAML file](../config.example.yaml) from the directory where you normally start the proxy. Relative ACL and TLS paths use the working directory. Native `--config` TOML paths remain relative to the TOML file.
 
-| Go input | Rust behavior |
+```sh
+cargo run --locked -p smokescreen-rs -- --config-file config.example.yaml --check
+```
+
+The example denies anonymous traffic. Configure mTLS for its named services. Without TLS, anonymous access requires both `allow_missing_role: true` and a matching default rule. A successful check validates the files only.
+
+| Go input | Supported behavior |
 | --- | --- |
-| `--config-file` and `cmd/testdata/config.yaml` | Both rejected. Use `--config` with a [TOML file](../config.example.toml). |
-| `pkg/smokescreen/acl/v1/testdata/acl_sample_config.yaml` | Accepted through `acl_file`. Nonempty MITM and external proxy rules remain unsupported. |
-| `cmd/testdata/acl_sample_config.yaml` (v2) | Rejected. Review and translate the policy before migration. |
+| Listener and ACL | `ip`, `port`, `acl_file`, `allow_missing_role`, `deny_ranges`. The CLI accepts `--listen-ip`, `--listen-port`, `--egress-acl-file` and repeatable `--deny-range`. An ACL file is required. |
+| Timeouts | `connect_timeout` (or `--timeout`), `idle_timeout`, `read_header_timeout`, `exit_timeout`. Integer h, m, s and ms components must total whole seconds. Only exit timeout can be zero. |
+| mTLS | `tls.cert_file`, optional `key_file` for a separate key, one `client_ca_files` entry and at most one `crl_files` entry. CLI bundle and CA flags must be paired. Client certificates are mandatory on TLS listeners. |
+| ACLs | [v1](../acl.example.yaml) and v2 service/default rules, projects, actions and global lists. v2 accepts `allow[].domains` and `deny`. Service and global denies take priority in v2. MITM, chaining and v2 per-entry options are unsupported. |
 
-To reuse a supported [v1 ACL](../acl.example.yaml), replace inline ACL settings with `acl_file = "acl.example.yaml"`. Paths resolve relative to the TOML file. Service roles require [client certificates](../config.roles.example.toml). Without a matching role or default rule, access is denied.
+CLI overrides persist across SIGHUP. Deny ranges accumulate. Unknown settings fail validation. Rust defaults to loopback port 4750, permits destination ports 80 and 443, rejects numeric targets even when listed, and retains its connection and lifetime limits. A v2 service allow overlapping a global deny is denied at runtime. Strict Go validation can reject that policy at load time.
 
 ## Same-input comparison
 
