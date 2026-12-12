@@ -1,4 +1,4 @@
-"""Negative process checks for the benchmark supervisor and load driver."""
+"""Checks for benchmark supervision, load generation and resource reporting."""
 import json
 import os
 from pathlib import Path
@@ -11,7 +11,41 @@ import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import resources
 import run
+
+
+class ResourceEvidence(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.results = Path(directory.name) / "results.json"
+        self.telemetry = self.results.with_name("small-rust-0.telemetry.jsonl")
+        trial = {"case_id": "small", "implementation": "rust", "repetition": 0,
+                 "valid": True, "telemetry_failure": "sampler stopped"}
+        self.results.write_text(json.dumps({"source": "test", "finished_utc": "done",
+                                            "trials": [trial]}))
+
+    def test_missing_and_empty_files_preserve_sampler_failure(self):
+        for present, reason in [(False, "telemetry file missing"), (True, "telemetry file empty")]:
+            with self.subTest(reason=reason):
+                if present:
+                    self.telemetry.touch()
+                trial, = resources.extract(self.results)["trials"]
+                self.assertFalse(trial["available"])
+                self.assertTrue(trial["valid"])
+                self.assertEqual(trial["sampler_failure"], "sampler stopped")
+                self.assertEqual(trial["reason"], reason)
+                self.assertEqual("telemetry_sha256" in trial, present)
+
+    def test_partial_telemetry_keeps_samples_and_failure(self):
+        process = {"present": True, "VmRSS": "1024 kB"}
+        self.telemetry.write_text(json.dumps({"monotonic_seconds": 1, "processes": {"proxy": process}}))
+        trial, = resources.extract(self.results)["trials"]
+        self.assertTrue(trial["available"])
+        self.assertEqual(trial["sampler_failure"], "sampler stopped")
+        self.assertEqual(trial["roles"]["proxy"]["sampled_rss_mib_max"], 1)
+        self.assertIsNone(trial["roles"]["driver"]["sampled_rss_mib_max"])
 
 
 class Bounds(unittest.TestCase):

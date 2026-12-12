@@ -25,14 +25,17 @@ def extract(results):
     for row in data["trials"]:
         name = f"{row['case_id']}-{row['implementation']}-{row['repetition']}.telemetry.jsonl"
         path = results.parent / name
-        # A missing file is unavailable evidence, never a zero-memory sample.
+        trial = {"case_id": row["case_id"], "implementation": row["implementation"],
+                 "repetition": row["repetition"], "valid": row["valid"]}
+        failure = row.get("telemetry_failure")
         if not path.is_file():
-            trials.append({"case_id": row["case_id"], "implementation": row["implementation"],
-                           "repetition": row["repetition"], "available": False,
-                           "reason": "telemetry file missing", "telemetry_file": name})
+            trials.append({**trial, "available": False, "reason": "telemetry file missing",
+                           "telemetry_file": name, "sampler_failure": failure})
             continue
         payload = path.read_bytes()
         samples = [json.loads(line) for line in payload.splitlines() if line.strip()]
+        if not samples:
+            trial["reason"] = "telemetry file empty"
         stamps = [sample["monotonic_seconds"] for sample in samples]
         if any(b <= a for a, b in zip(stamps, stamps[1:])):
             raise ValueError(f"non-increasing telemetry timestamps: {name}")
@@ -59,12 +62,11 @@ def extract(results):
                            "reported_peak_rss_mib": reported_peak,
                            "reported_peak_below_sampled_hwm": (reported_peak < max(high_water)) if reported_peak is not None and high_water else None,
                            "points": points}
-        trials.append({"case_id": row["case_id"], "implementation": row["implementation"],
-                       "repetition": row["repetition"], "valid": row["valid"], "available": bool(samples),
+        trials.append({**trial, "available": bool(samples),
                        "telemetry_file": name, "telemetry_sha256": hashlib.sha256(payload).hexdigest(),
                        "sample_count": len(samples), "sample_span_seconds": stamps[-1] - stamps[0] if stamps else None,
                        "maximum_sample_gap_seconds": max((b - a for a, b in zip(stamps, stamps[1:])), default=None),
-                       "sampler_failure": row.get("telemetry_failure"), "roles": roles})
+                       "sampler_failure": failure, "roles": roles})
     return {"source": data["source"], "results_sha256": hashlib.sha256(raw).hexdigest(),
             "scope": "one-second process samples during driver lifetime, including warmup; exact measurement boundaries unavailable",
             "point_columns": ["seconds_since_first_snapshot", "VmRSS_mib", "VmHWM_mib", "threads"],
@@ -87,7 +89,7 @@ def main():
     for row in evidence["trials"]:
         label = f"{row['case_id']} / {row['implementation']} / {row['repetition'] + 1}"
         if not row["available"]:
-            lines.append(f"| {label} | unavailable | 0 | unavailable | unavailable |")
+            lines.append(f"| {label} | {row['reason']} | 0 | unavailable | unavailable |")
             continue
         for role, values in row["roles"].items():
             memory = " / ".join(f"{values[key]:.2f}" for key in ["sampled_rss_mib_min", "sampled_rss_mib_median", "sampled_rss_mib_max"]) if values["available"] else "unavailable"
