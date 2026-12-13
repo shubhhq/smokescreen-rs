@@ -1,9 +1,12 @@
 # smokescreen-rs
 
+> [!NOTE]
+> I started this project to play around with GPT-6.3 Astra and see how far I could get building an egress proxy in Rust. I’m not trying to replace the [Go version of Smokescreen](https://github.com/stripe/smokescreen). I love it and would happily use it in my own projects.
+
 A Rust egress proxy that controls which destinations your services can reach over HTTP and HTTPS.
 
 > [!WARNING]
-> **Beta.** smokescreen-rs is less battle-tested than the [Go version of Smokescreen](https://github.com/stripe/smokescreen). Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
+> **Beta.** smokescreen-rs is less battle-tested than the Go version of Smokescreen. Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
 
 For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
