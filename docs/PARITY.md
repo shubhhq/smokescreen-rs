@@ -25,6 +25,6 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | IP allow overrides and exact IP classifier parity | Pending | Current classifier is conservative; built-in special-use denies cannot be overridden. Numeric IP targets denied by application policy. |
 | Connection pooling / HTTP/2 | Pending | No upstream pool. Pooling must key by policy/identity and pinned endpoint; benchmark before and after. No HTTP/2 proxy listener. |
 | Go CLI, configuration and authentication | Supported subset | Runtime YAML, listener and ACL flags, timeouts, deny ranges and mTLS. No proxy authentication, trusted-header role source or PROXY protocol. |
-| Release qualification | Pending | 51 differential ACL/wire fixtures established; broader fixtures, parser fuzzing, sustained load/memory checks, and independent security review pending. See [COMPATIBILITY.md](COMPATIBILITY.md). |
+| Release qualification | Pending | 51 differential ACL/wire fixtures established; broader fixtures, parser fuzzing, and sustained load and memory checks pending. See [COMPATIBILITY.md](COMPATIBILITY.md). |
 
-Next steps include extending the [shared fixtures](COMPATIBILITY.md), adding proxy chaining and direct WebSocket support, and running independent load and security reviews.
+Next steps include extending the [shared fixtures](COMPATIBILITY.md), adding proxy chaining and direct WebSocket support, and running longer load tests.

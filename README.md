@@ -6,7 +6,7 @@
 A Rust egress proxy that controls which destinations your services can reach over HTTP and HTTPS.
 
 > [!WARNING]
-> **Beta.** smokescreen-rs is less battle-tested than the Go version of Smokescreen. Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
+> **Beta.** smokescreen-rs is less battle-tested than the Go version of Smokescreen. Some Go features are missing. Test your policies in staging before deploying.
 
 For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
