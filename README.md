@@ -1,6 +1,6 @@
 # smokescreen-rs
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/shubhhq/smokescreen-rs)
+[![Ask DeepWiki](docs/deepwiki.svg)](https://deepwiki.com/shubhhq/smokescreen-rs)
 
 > [!NOTE]
 > I started this project to play around with GPT-6.3 Astra and see how far I could get building an egress proxy in Rust. I’m not trying to replace the [Go version of Smokescreen](https://github.com/stripe/smokescreen). I love it and would happily use it in my own projects.
