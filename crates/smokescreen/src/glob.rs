@@ -1,22 +1,25 @@
 use crate::ConfigError;
-use std::{borrow::Cow, collections::HashSet, net::IpAddr};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+    net::IpAddr,
+};
 
 /// Exact names are hashed; wildcard patterns are compiled once at configuration load.
 #[derive(Debug, Default)]
 pub(crate) struct Domains {
     exact: HashSet<Box<str>>,
-    wildcards: Vec<Glob>,
+    subdomains: HashSet<Box<str>>,
+    // Index both literal sides of a wildcard label. For "api.*.example.org",
+    // the keys are "example.org" and "api". Only the middle label varies.
+    labels: HashMap<Box<str>, LabelGroup>,
 }
+type LabelGroup = HashMap<Box<str>, Vec<Label>>;
 #[derive(Debug)]
-enum Glob {
-    Subdomains(Box<str>),
-    Label {
-        labels: Vec<Box<str>>,
-        index: usize,
-        prefix: Box<str>,
-        suffix: Box<str>,
-        registrable: Box<str>,
-    },
+struct Label {
+    prefix: Box<str>,
+    suffix: Box<str>,
+    registrable: Box<str>,
 }
 impl Domains {
     pub fn compile(patterns: &[String]) -> Result<Self, ConfigError> {
@@ -32,14 +35,12 @@ impl Domains {
             }
             if let Some(suffix) = pattern.strip_prefix("*.") {
                 let host = canonical_host(suffix).ok_or_else(|| invalid(pattern))?;
-                result
-                    .wildcards
-                    .push(Glob::Subdomains(host.into_owned().into_boxed_str()));
+                result.subdomains.insert(host.into_owned().into_boxed_str());
                 continue;
             }
             // Label wildcards require normalized ASCII and a literal registrable suffix.
             let pattern = pattern.strip_suffix('.').unwrap_or(pattern);
-            let labels: Vec<Box<str>> = pattern.split('.').map(Into::into).collect();
+            let labels: Vec<_> = pattern.split('.').collect();
             let index = labels
                 .iter()
                 .position(|label| label.contains('*'))
@@ -67,11 +68,9 @@ impl Domains {
             if canonical_host(&rest).as_deref() != Some(rest.as_str()) {
                 return Err(invalid(pattern));
             }
-            if index > 0 {
-                let before = labels[..index].join(".");
-                if canonical_host(&before).as_deref() != Some(before.as_str()) {
-                    return Err(invalid(pattern));
-                }
+            let before = labels[..index].join(".");
+            if index > 0 && canonical_host(&before).as_deref() != Some(before.as_str()) {
+                return Err(invalid(pattern));
             }
             let example = pattern.replacen('*', "x", 1);
             if canonical_host(&example).as_deref() != Some(example.as_str())
@@ -79,16 +78,18 @@ impl Domains {
             {
                 return Err(invalid(pattern));
             }
-            let prefix = prefix.into();
-            let suffix = suffix.into();
-            let registrable = registrable.into();
-            result.wildcards.push(Glob::Label {
-                labels,
-                index,
-                prefix,
-                suffix,
-                registrable,
-            });
+            let label = Label {
+                prefix: prefix.into(),
+                suffix: suffix.into(),
+                registrable: registrable.into(),
+            };
+            result
+                .labels
+                .entry(rest.into_boxed_str())
+                .or_default()
+                .entry(before.into_boxed_str())
+                .or_default()
+                .push(label);
         }
         Ok(result)
     }
@@ -105,39 +106,38 @@ impl Domains {
         Ok(result)
     }
     pub fn matches(&self, host: &str, cross_public_suffix: bool) -> bool {
-        self.exact.contains(host)
-            || self.wildcards.iter().any(|glob| match glob {
-                Glob::Subdomains(suffix) => host
-                    .strip_suffix(suffix.as_ref())
-                    .is_some_and(|prefix| prefix.ends_with('.') && prefix.len() > 1),
-                Glob::Label {
-                    labels,
-                    index,
-                    prefix,
-                    suffix,
-                    registrable,
-                } => {
-                    let mut host_labels = host.split('.');
-                    for (i, literal) in labels.iter().enumerate() {
-                        let Some(label) = host_labels.next() else {
-                            return false;
-                        };
-                        if i == *index {
-                            if label.len() <= prefix.len() + suffix.len()
-                                || !label.starts_with(prefix.as_ref())
-                                || !label.ends_with(suffix.as_ref())
-                            {
-                                return false;
-                            }
-                        } else if label != literal.as_ref() {
-                            return false;
-                        }
-                    }
-                    host_labels.next().is_none()
-                        && (cross_public_suffix
-                            || psl::domain_str(host) == Some(registrable.as_ref()))
-                }
-            })
+        if self.exact.contains(host) {
+            return true;
+        }
+        if self.subdomains.is_empty() && self.labels.is_empty() {
+            return false;
+        }
+        // Canonical hosts contain only nonempty ASCII labels. Borrow each
+        // suffix at a dot boundary, so "*.example.org" excludes the apex.
+        for (dot, _) in host.match_indices('.') {
+            let rest = &host[dot + 1..];
+            if self.subdomains.contains(rest) {
+                return true;
+            }
+            let Some(group) = self.labels.get(rest) else {
+                continue;
+            };
+            let left = &host[..dot];
+            let (before, label) = left.rsplit_once('.').unwrap_or(("", left));
+            let Some(patterns) = group.get(before) else {
+                continue;
+            };
+            if patterns.iter().any(|p| {
+                label.len() > p.prefix.len() + p.suffix.len()
+                    && label.starts_with(p.prefix.as_ref())
+                    && label.ends_with(p.suffix.as_ref())
+                    && (cross_public_suffix
+                        || psl::domain_str(host) == Some(p.registrable.as_ref()))
+            }) {
+                return true;
+            }
+        }
+        false
     }
 }
 fn invalid(pattern: &str) -> ConfigError {
@@ -195,6 +195,45 @@ mod tests {
         let domains = compile("access-analyzer.*.amazonaws.com");
         assert!(domains.matches("access-analyzer.us-west-2.amazonaws.com", false));
         assert!(!domains.matches("access-analyzer.us.east.amazonaws.com", false));
+    }
+    #[test]
+    fn indexed_wildcards_keep_literal_sides_and_label_counts() {
+        let patterns = [
+            "*.Example.org",
+            "api.*.example.net",
+            "other.*.example.net",
+            "svc.a*-dev.example.net",
+            "svc.a*-prod.example.net",
+            "svc*.example.com",
+            "exact.test",
+        ];
+        let domains = Domains::compile(&patterns.map(String::from)).unwrap();
+        for host in [
+            "a.b.example.org",
+            "api.x.example.net",
+            "other.y.example.net",
+            "svc.ab-dev.example.net",
+            "svc.a1-prod.example.net",
+            "svc1.example.com",
+            "exact.test",
+        ] {
+            assert!(domains.matches(host, false), "{host}");
+        }
+        for host in [
+            "example.org",
+            "notexample.org",
+            "api.example.net",
+            "api.x.y.example.net",
+            "z.api.x.example.net",
+            "other.x.example.com",
+            "svc.a-dev.example.net",
+            "svc.ab-test.example.net",
+            "svc.example.com",
+            "svc1.example.net",
+            "a.exact.test",
+        ] {
+            assert!(!domains.matches(host, false), "{host}");
+        }
     }
     #[test]
     fn public_suffix_boundary_applies_to_allows_but_not_denies() {
