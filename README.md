@@ -10,6 +10,14 @@ A Rust egress proxy that controls which destinations your services can reach ove
 
 For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
+## When to choose Rust over Go
+
+I’d try smokescreen-rs if one of these fits your deployment.
+
+- **You run a proxy alongside every service instance.** Across four single-host workloads, Rust used [64–68% less peak resident memory](docs/perf/README.md#proxy-memory) than Go, about 13 MiB less per proxy. That can add up across a large fleet of sidecars.
+- **You have a tight latency budget.** In the [HTTP test with mTLS](#benchmarks), p99 latency was 1.85 ms with Rust and 2.63 ms with Go. If a fraction of a millisecond matters, replay your own traffic in staging to see whether the difference holds.
+- **You want to embed the proxy in a Rust service.** The proxy core lets you [plug in your own policy, DNS resolver, and middleware](crates/proxy-core/tests/extensibility.rs) directly in Rust.
+
 ## When to stick with the Go version
 
 If the Go version of Smokescreen already meets your needs, I’d keep using it.
