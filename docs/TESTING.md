@@ -45,6 +45,11 @@ curl -i --proxy http://127.0.0.1:4750 http://not-allowed.invalid/
 
 The last request returns 403 without DNS resolution. The first two require internet access. To inspect local counters, enable `admin_listen = "127.0.0.1:9090"` in the configuration, restart, then request `/healthz` and `/metrics` on that port.
 
-For authenticated operation, use `config.roles.example.toml` with your server key/certificate and client CA; the client certificate CN must match the service name. `--check` validates those files before opening listeners. All relative certificate/ACL paths resolve against the config file's directory.
+For authenticated operation, use `config.roles.example.toml` with your server key/certificate and client CA; the client certificate CN must match the service name. `--check` validates those files before opening listeners. Relative paths use the TOML directory in native mode and the working directory in Go mode.
 
 On Unix, send `kill -HUP <pid>` after editing ACL policy. Logs report `policy reloaded` or `reload rejected`; listen addresses, TLS material and timeouts require a restart. Send `kill -TERM <pid>` to drain up to `shutdown_grace_seconds` before remaining connections close.
+
+
+## Local throughput check
+
+Run `cargo run --release --locked -p egress-proxy-core --example bench_local -- 5000 16 65536` for 5,000 requests at concurrency 16 with 64 KiB responses. This compares direct and proxied loopback requests in one process. See [separate-process measurements](perf/README.md) for Go comparisons.

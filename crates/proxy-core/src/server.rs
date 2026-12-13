@@ -32,6 +32,8 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 enum ProxyError {
     #[error("invalid proxy target")]
     InvalidTarget,
+    #[error("CONNECT requires a port")]
+    MissingConnectPort,
     #[error("egress denied")]
     Denied,
     #[error("upstream failed: {0}")]
@@ -42,9 +44,12 @@ enum ProxyError {
     Timeout,
 }
 impl ProxyError {
-    fn status(&self) -> StatusCode {
+    fn status(&self, smokescreen_denials: bool) -> StatusCode {
         match self {
-            Self::InvalidTarget => StatusCode::BAD_REQUEST,
+            Self::Denied | Self::MissingConnectPort if smokescreen_denials => {
+                StatusCode::PROXY_AUTHENTICATION_REQUIRED
+            }
+            Self::InvalidTarget | Self::MissingConnectPort => StatusCode::BAD_REQUEST,
             Self::Denied => StatusCode::FORBIDDEN,
             Self::Timeout => StatusCode::GATEWAY_TIMEOUT,
             _ => StatusCode::BAD_GATEWAY,
@@ -54,6 +59,7 @@ impl ProxyError {
 
 pub struct Proxy<P> {
     policy: Arc<P>,
+    smokescreen_denials: bool,
     limits: Limits,
     resolver: Arc<dyn Resolver>,
     middleware: Vec<Arc<dyn Middleware>>,
@@ -64,12 +70,19 @@ impl<P: Policy> Proxy<P> {
     pub fn new(policy: P, limits: Limits) -> Self {
         Self {
             policy: Arc::new(policy),
+            smokescreen_denials: false,
             limits,
             resolver: Arc::new(SystemResolver),
             middleware: Vec::new(),
             tls: None,
             metrics: Arc::new(Metrics::default()),
         }
+    }
+    /// Use Go Smokescreen's 407 response for local denials and missing CONNECT ports.
+    /// Upstream responses and HTTP parser errors are unaffected.
+    pub fn with_smokescreen_denials(mut self) -> Self {
+        self.smokescreen_denials = true;
+        self
     }
     pub fn with_resolver(mut self, resolver: impl Resolver) -> Self {
         self.resolver = Arc::new(resolver);
@@ -97,6 +110,7 @@ impl<P: Policy> Proxy<P> {
         self.limits.validate()?;
         let state = Arc::new(State {
             policy: self.policy.clone(),
+            smokescreen_denials: self.smokescreen_denials,
             limits: self.limits.clone(),
             resolver: self.resolver.clone(),
             middleware: self.middleware.clone().into(),
@@ -172,6 +186,7 @@ impl<P: Policy> Proxy<P> {
 
 struct State<P> {
     policy: Arc<P>,
+    smokescreen_denials: bool,
     limits: Limits,
     resolver: Arc<dyn Resolver>,
     middleware: Arc<[Arc<dyn Middleware>]>,
@@ -288,11 +303,9 @@ impl<P: Policy> State<P> {
                     self.metrics.errors.fetch_add(1, Ordering::Relaxed);
                 }
                 tracing::debug!(request_id = context.request_id, %peer, %err, "proxy request failed");
+                let status = err.status(self.smokescreen_denials);
                 (
-                    response(
-                        err.status(),
-                        err.status().canonical_reason().unwrap_or("proxy error"),
-                    ),
+                    response(status, status.canonical_reason().unwrap_or("proxy error")),
                     None,
                 )
             }
@@ -408,7 +421,7 @@ impl<P: Policy> State<P> {
             .trim_end_matches(']');
         let port = match authority.port() {
             Some(port) => port.as_u16(),
-            None if connect => return Err(ProxyError::InvalidTarget),
+            None if connect => return Err(ProxyError::MissingConnectPort),
             None => 80,
         };
         if port == 0 {

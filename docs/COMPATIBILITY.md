@@ -19,7 +19,9 @@ CLI overrides persist across SIGHUP. Deny ranges accumulate. Unknown settings fa
 
 ## Same-input comparison
 
-Of 41 ACL and 10 wire cases, **44 matched and 7 differed**. Wire tests compare status, successful payload and origin admission using local origins. They exclude error text and incidental headers.
+In Go mode, **47 of 51 cases matched** (38/41 ACL and 9/10 wire). Both implementations accept the pinned Go runtime YAML and v2 ACL sample. Wire tests compare status, successful payload and origin admission using local origins. They exclude error text and incidental headers.
+
+Go mode returns HTTP 407 for local denials and CONNECT without a port. Native TOML mode retains 403 and 400 respectively. The wire suite exercises both modes.
 
 ## Documented differences
 
@@ -27,8 +29,6 @@ Of 41 ACL and 10 wire cases, **44 matched and 7 differed**. Wire tests compare s
 | --- | --- | --- | --- |
 | Uppercase/Unicode ACL configuration (2) | Rejects non-normalized entries | Compiles canonicalizable entries | Deliberate configuration normalization difference. |
 | Numeric host passed to an open ACL (1) | v1 `ACL.Decide` assumes caller validation and allows | Application policy rejects before ACL lookup | An ACL-layer comparison, not evidence that the Go proxy permits private destinations. |
-| HTTP/CONNECT ACL denial (2) | 407 | 403 | Error status/payload compatibility is not implemented. |
-| CONNECT without a port (1) | 407 invalid-destination denial | 400 invalid target | Both reject before reaching the origin. |
 | CONNECT half-close (1) | Initial echo only | Initial echo and origin tail after client FIN | Smokescreen's InstrumentedConn selects goproxy's non-TCP copy branch, which closes the entire upstream on client EOF. Rust preserves the opposite direction. |
 
 ## Reproduce

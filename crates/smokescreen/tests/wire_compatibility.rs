@@ -38,6 +38,7 @@ struct Case {
     expected_go: Expected,
     expected_rust: Expected,
     difference: Option<String>,
+    native_status: Option<u16>,
 }
 #[derive(Deserialize, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -82,6 +83,15 @@ async fn headers(stream: &mut TcpStream) -> String {
 
 #[tokio::test]
 async fn shared_upstream_wire_corpus() {
+    run_corpus(true).await;
+}
+
+#[tokio::test]
+async fn native_wire_corpus() {
+    run_corpus(false).await;
+}
+
+async fn run_corpus(go_mode: bool) {
     timeout(Duration::from_secs(15), async {
         let corpus: Corpus = serde_yaml_ng::from_str(include_str!("fixtures/wire.json")).unwrap();
         let origin = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -123,6 +133,7 @@ async fn shared_upstream_wire_corpus() {
         });
         let config: Config = toml::from_str(&format!("listen = \"127.0.0.1:0\"\nallowed_ports = [{http_port}, {echo_port}]\n[default]\naction = \"enforce\"\nallowed_domains = [\"origin.test\"]\n")).unwrap();
         let proxy = Proxy::new(LocalPolicy(config.build_policy().unwrap()), Limits { shutdown_grace: Duration::ZERO, ..Limits::default() }).with_resolver(LocalResolver);
+        let proxy = if go_mode { proxy.with_smokescreen_denials() } else { proxy };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let (stop, stopped) = oneshot::channel();
@@ -152,11 +163,15 @@ async fn shared_upstream_wire_corpus() {
             // Error response text and headers are explicitly outside this corpus.
             let body = if status == 200 { String::from_utf8(body).unwrap() } else { String::new() };
             let actual = Expected { status, body, origin: accepted.load(Ordering::SeqCst) > before };
-            assert_eq!(actual, case.expected_rust, "{}", case.id);
+            let mut expected = case.expected_rust;
+            if !go_mode {
+                expected.status = case.native_status.unwrap_or(expected.status);
+            }
+            assert_eq!(actual, expected, "{}", case.id);
             let hex: String = actual.body.bytes().map(|b| format!("{b:02x}")).collect();
             lines.push(format!("{}\t{}\t{}\t{}", case.id, actual.status, hex, actual.origin));
         }
-        if let Some(output) = std::env::var_os("SMOKESCREEN_RUST_WIRE_RESULTS") { std::fs::write(output, lines.join("\n")+"\n").unwrap(); }
+        if go_mode && let Some(output) = std::env::var_os("SMOKESCREEN_RUST_WIRE_RESULTS") { std::fs::write(output, lines.join("\n")+"\n").unwrap(); }
         stop.send(()).unwrap();
         server.await.unwrap();
         origins.abort();

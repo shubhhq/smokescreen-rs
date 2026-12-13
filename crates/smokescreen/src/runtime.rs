@@ -40,6 +40,9 @@ pub async fn run<P: Policy>(
     }
     let policy = Arc::new(ReloadablePolicy::new(policy));
     let mut proxy = make_proxy(policy.clone(), config.limits());
+    if startup.config_file.is_some() || startup.egress_acl_file.is_some() {
+        proxy = proxy.with_smokescreen_denials();
+    }
     if let Some(tls) = tls {
         proxy = proxy.with_tls(tls);
     }

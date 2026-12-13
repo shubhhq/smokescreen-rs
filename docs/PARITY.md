@@ -11,7 +11,7 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | DNS/IP enforcement | Implemented | Host authorization before DNS, validation of all answers before any dial, pinned addresses, requested-port enforcement, fallback and resolver timeout tests. |
 | Service identity and mTLS | Implemented | Trusted client chain; CN becomes role once per connection. Missing/untrusted certificates, unknown services and spoofed headers covered. |
 | Client certificate revocation | Implemented | Optional PEM CRL, strict rustls checks; revoked client rejected and non-revoked client accepted. Trust material changes require restart. |
-| Per-service/default ACL and project | Implemented | Missing role uses default or denies; project included in decision logs. |
+| Per-service/default ACL and project | Implemented | Go mode requires a role unless explicitly configured otherwise; project included in decision logs. |
 | Enforce/report/open and global lists | Implemented | Upstream v1 ordering: service allow, global deny, global allow, then action. Report mode never bypasses port/IP checks. |
 | Domain normalization and globs | Implemented with differences | Exact hosts hashed; leading subdomain, whole-label and prefix/suffix label wildcards compiled once. IDNA and PSL checks. Config accepts canonicalizable case/Unicode instead of requiring upstream-normalized text. Embedded PSL version follows Cargo.lock. |
 | Smokescreen v1 and v2 YAML ACLs | Supported subset | Service/default and global rules. See [input compatibility](COMPATIBILITY.md) for supported fields and rule precedence. |
@@ -27,4 +27,4 @@ Reference commits: [Smokescreen dfc1430](https://github.com/stripe/smokescreen/t
 | Go CLI, configuration and authentication | Supported subset | Runtime YAML, listener and ACL flags, timeouts, deny ranges and mTLS. No proxy authentication, trusted-header role source or PROXY protocol. |
 | Release qualification | Pending | 51 differential ACL/wire fixtures established; broader fixtures, parser fuzzing, sustained load/memory checks, and independent security review pending. See [COMPATIBILITY.md](COMPATIBILITY.md). |
 
-See the [roadmap](ROADMAP.md) for remaining work.
+Next steps include extending the [shared fixtures](COMPATIBILITY.md), adding proxy chaining and direct WebSocket support, and running independent load and security reviews.

@@ -100,11 +100,11 @@
         "origin": false
       },
       "expected_rust": {
-        "status": 403,
+        "status": 407,
         "body": "",
         "origin": false
       },
-      "difference": "Upstream Smokescreen rejectResponse uses 407 for ACL denial; Rust uses 403. Error status/payload compatibility is deliberately outside this milestone."
+      "native_status": 403
     },
     {
       "id": "acl-denied-connect",
@@ -116,11 +116,11 @@
         "origin": false
       },
       "expected_rust": {
-        "status": 403,
+        "status": 407,
         "body": "",
         "origin": false
       },
-      "difference": "Upstream Smokescreen rejectResponse uses 407 for ACL denial; Rust uses 403. Error status/payload compatibility is deliberately outside this milestone."
+      "native_status": 403
     },
     {
       "id": "connect-requires-port",
@@ -132,11 +132,11 @@
         "origin": false
       },
       "expected_rust": {
-        "status": 400,
+        "status": 407,
         "body": "",
         "origin": false
       },
-      "difference": "Both reject a CONNECT authority without a port; upstream classifies the invalid destination as a 407 denyError while Rust returns 400."
+      "native_status": 400
     },
     {
       "id": "connect-half-close",
