@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -38,83 +39,95 @@ func probeMTLS(target, originPort, mode string, responseBytes int, directory str
 			}
 			config.GetClientCertificate = func(*tls.CertificateRequestInfo) (*tls.Certificate, error) { return &certificate, nil }
 		}
-		tcp, err := net.DialTimeout("tcp", target, 3*time.Second)
+		outcome, err := probeIdentity(target, originPort, mode, responseBytes, identity, crlMode, config)
 		if err != nil {
-			return nil, err
-		}
-		if err := tcp.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
-			tcp.Close()
-			return nil, err
-		}
-		stream := tls.Client(tcp, config)
-		err = stream.Handshake()
-		var response *http.Response
-		if err == nil {
-			host := os.Getenv("PERF_DESTINATION_HOST")
-			if host == "" {
-				host = "origin.test"
-			}
-			authority := host + ":" + originPort
-			request := "GET http://" + authority + "/"
-			if mode == "echo" {
-				request = "CONNECT " + authority
-			}
-			_, err = fmt.Fprintf(stream, "%s HTTP/1.1\r\nHost: %s\r\nX-Smokescreen-Role: payments\r\nConnection: close\r\n\r\n", request, authority)
-			if err == nil {
-				response, err = http.ReadResponse(bufio.NewReader(stream), nil)
-			}
-		}
-		reject := identity == "none" || identity == "untrusted" || (identity == "revoked" && crlMode == "enabled")
-		if reject {
-			stream.Close()
-			if err == nil {
-				return nil, fmt.Errorf("%s obtained HTTP status %d", identity, response.StatusCode)
-			}
-			if timeout, ok := err.(net.Error); ok && timeout.Timeout() {
-				return nil, fmt.Errorf("%s probe timed out: %w", identity, err)
-			}
-			outcomes[identity] = "rejected before HTTP: " + err.Error()
-			continue
-		}
-		if err != nil {
-			stream.Close()
 			return nil, fmt.Errorf("%s probe: %w", identity, err)
 		}
-		expected := 200
-		// Go and Rust intentionally retain their native policy-denial statuses.
-		if identity == "other" {
-			expected = 403
-			if os.Getenv("PERF_PROBE_IMPLEMENTATION") == "go" {
-				expected = 407
-			}
-		}
-		if response.StatusCode != expected {
-			stream.Close()
-			return nil, fmt.Errorf("%s expected %d, got %d", identity, expected, response.StatusCode)
-		}
-		if identity == "payments" || identity == "revoked" {
-			if mode == "echo" {
-				_, err = stream.Write([]byte("mtls-probe"))
-				payload := make([]byte, 10)
-				if err == nil {
-					_, err = io.ReadFull(stream, payload)
-				}
-				if err == nil && !bytes.Equal(payload, []byte("mtls-probe")) {
-					err = fmt.Errorf("CONNECT echo mismatch")
-				}
-			} else {
-				var payload []byte
-				payload, err = io.ReadAll(io.LimitReader(response.Body, int64(responseBytes)+1))
-				if err == nil && !bytes.Equal(payload, bytes.Repeat([]byte("x"), responseBytes)) {
-					err = fmt.Errorf("HTTP body mismatch")
-				}
-			}
-		}
-		stream.Close()
-		if err != nil {
-			return nil, err
-		}
-		outcomes[identity] = response.StatusCode
+		outcomes[identity] = outcome
 	}
 	return outcomes, nil
+}
+
+func probeIdentity(target, originPort, mode string, responseBytes int, identity, crlMode string, config *tls.Config) (any, error) {
+	tcp, err := net.DialTimeout("tcp", target, 3*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	if err := tcp.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		tcp.Close()
+		return nil, err
+	}
+	stream := tls.Client(tcp, config)
+	reader := bufio.NewReader(stream)
+	err = stream.Handshake()
+	var response *http.Response
+	// Close the connection before the body so CONNECT cleanup never waits for EOF.
+	defer func() {
+		stream.Close()
+		if response != nil {
+			response.Body.Close()
+		}
+	}()
+	if err == nil {
+		host := os.Getenv("PERF_DESTINATION_HOST")
+		if host == "" {
+			host = "origin.test"
+		}
+		authority := host + ":" + originPort
+		request := "GET http://" + authority + "/"
+		if mode == "echo" {
+			request = "CONNECT " + authority
+		}
+		_, err = fmt.Fprintf(stream, "%s HTTP/1.1\r\nHost: %s\r\nX-Smokescreen-Role: payments\r\nConnection: close\r\n\r\n", request, authority)
+		if err == nil {
+			response, err = http.ReadResponse(reader, nil)
+		}
+	}
+	reject := identity == "none" || identity == "untrusted" || (identity == "revoked" && crlMode == "enabled")
+	if reject {
+		if err == nil {
+			return nil, fmt.Errorf("obtained HTTP status %d", response.StatusCode)
+		}
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			return nil, fmt.Errorf("timed out: %w", err)
+		}
+		return "rejected before HTTP: " + err.Error(), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	expected := http.StatusOK
+	// Go and Rust intentionally retain their native policy-denial statuses.
+	if identity == "other" {
+		expected = http.StatusForbidden
+		if os.Getenv("PERF_PROBE_IMPLEMENTATION") == "go" {
+			expected = http.StatusProxyAuthRequired
+		}
+	}
+	if response.StatusCode != expected {
+		return nil, fmt.Errorf("expected %d, got %d", expected, response.StatusCode)
+	}
+	if identity == "payments" || identity == "revoked" {
+		if mode == "echo" {
+			_, err = stream.Write([]byte("mtls-probe"))
+			payload := make([]byte, 10)
+			if err == nil {
+				_, err = io.ReadFull(reader, payload)
+			}
+			if err == nil && !bytes.Equal(payload, []byte("mtls-probe")) {
+				err = fmt.Errorf("CONNECT echo mismatch")
+			}
+		} else {
+			var payload []byte
+			payload, err = io.ReadAll(io.LimitReader(response.Body, int64(responseBytes)+1))
+			if err == nil && !bytes.Equal(payload, bytes.Repeat([]byte("x"), responseBytes)) {
+				err = fmt.Errorf("HTTP body mismatch")
+			}
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	return response.StatusCode, nil
 }

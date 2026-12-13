@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -37,10 +36,10 @@ func (localResolver) LookupPort(_ context.Context, network, port string) (int, e
 	return net.LookupPort(network, port)
 }
 
-func runWire(path string) {
+func runWire(path string) error {
 	input, err := os.ReadFile(path)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	var corpus struct {
 		Cases []struct {
@@ -50,14 +49,15 @@ func runWire(path string) {
 		} `json:"cases"`
 	}
 	if err := json.Unmarshal(input, &corpus); err != nil {
-		panic(err)
+		return err
 	}
 	var accepted atomic.Int64
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		accepted.Add(1)
 		body, err := io.ReadAll(io.LimitReader(r.Body, 8192))
 		if err != nil {
-			panic(err)
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
 		}
 		w.Header().Set("Connection", "close")
 		fmt.Fprintf(w, "%s:%s:%s", r.Method, r.RequestURI, body)
@@ -65,7 +65,7 @@ func runWire(path string) {
 	defer origin.Close()
 	echo, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		panic(err)
+		return err
 	}
 	defer echo.Close()
 	go func() {
@@ -75,11 +75,22 @@ func runWire(path string) {
 				return
 			}
 			accepted.Add(1)
-			go func() { defer conn.Close(); io.Copy(conn, conn); conn.Write([]byte("tail")) }()
+			go func() {
+				defer conn.Close()
+				if _, err := io.Copy(conn, conn); err == nil {
+					_, _ = io.WriteString(conn, "tail")
+				}
+			}()
 		}
 	}()
-	_, httpPort, _ := net.SplitHostPort(strings.TrimPrefix(origin.URL, "http://"))
-	_, echoPort, _ := net.SplitHostPort(echo.Addr().String())
+	_, httpPort, err := net.SplitHostPort(origin.Listener.Addr().String())
+	if err != nil {
+		return err
+	}
+	_, echoPort, err := net.SplitHostPort(echo.Addr().String())
+	if err != nil {
+		return err
+	}
 	config := smoke.NewConfig()
 	config.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	config.Resolver = localResolver{}
@@ -89,92 +100,79 @@ func runWire(path string) {
 	legacy := &acl.ACL{Rules: map[string]acl.Rule{"fixture": {Policy: acl.Enforce, DomainGlobs: []string{"origin.test"}}}}
 	engine, err := legacy.Engine(aclv2.Options{})
 	if err != nil {
-		panic(err)
+		return err
 	}
 	config.EgressACL = engine
 	config.ConnTracker = conntrack.NewTracker(config.IdleTimeout, metrics.NewNoOpMetricsClient(), atomic.Value{}, nil)
 	if err := config.SetAllowAddresses([]string{"127.0.0.1:" + httpPort, "127.0.0.1:" + echoPort}); err != nil {
-		panic(err)
+		return err
 	}
 	proxy := httptest.NewServer(smoke.BuildProxy(config))
 	defer proxy.Close()
+
+	ports := strings.NewReplacer("{http_port}", httpPort, "{echo_port}", echoPort)
 	for _, c := range corpus.Cases {
 		before := accepted.Load()
-		request := strings.NewReplacer("{http_port}", httpPort, "{echo_port}", echoPort).Replace(c.Request)
-		client, err := net.DialTimeout("tcp", strings.TrimPrefix(proxy.URL, "http://"), time.Second)
+		status, body, err := exchange(proxy.Listener.Addr().String(), ports.Replace(c.Request), c.Tunnel)
 		if err != nil {
-			panic(err)
+			return fmt.Errorf("%s: %w", c.ID, err)
 		}
-		client.SetDeadline(time.Now().Add(3 * time.Second))
-		for len(request) > 0 {
-			size := 7
-			if len(request) < size {
-				size = len(request)
-			}
-			if _, err := io.WriteString(client, request[:size]); err != nil {
-				panic(err)
-			}
-			request = request[size:]
+		if _, err := fmt.Printf("%s\t%d\t%x\t%t\n", c.ID, status, body, accepted.Load() > before); err != nil {
+			return err
 		}
-		reader := bufio.NewReader(client)
-		var status int
-		var body []byte
-		if c.Tunnel {
-			line, err := reader.ReadString('\n')
-			if err != nil {
-				panic(err)
-			}
-			fields := strings.Fields(line)
-			status, err = strconv.Atoi(fields[1])
-			if err != nil {
-				panic(err)
-			}
-			for {
-				line, err = reader.ReadString('\n')
-				if err != nil {
-					panic(err)
-				}
-				if line == "\r\n" {
-					break
-				}
-			}
-			if status == 200 {
-				client.Write([]byte("ping"))
-				ping := make([]byte, 4)
-				if _, err := io.ReadFull(reader, ping); err != nil {
-					panic(err)
-				}
-				if string(ping) != "ping" {
-					panic("invalid echo")
-				}
-				body = append(body, ping...)
-				if err := client.(*net.TCPConn).CloseWrite(); err != nil {
-					panic(err)
-				}
-				tail, err := io.ReadAll(reader)
-				if err != nil {
-					panic(err)
-				}
-				body = append(body, tail...)
-			}
-		} else {
-			resp, err := http.ReadResponse(reader, nil)
-			if err != nil {
-				panic(err)
-			}
-			status = resp.StatusCode
-			data, err := io.ReadAll(resp.Body)
-			// Linux may reset a rejected malformed request with unread input.
-			// Error payloads are outside this corpus; successful bodies remain strict.
-			if err != nil && !(status >= 400 && errors.Is(err, syscall.ECONNRESET)) {
-				panic(err)
-			}
-			resp.Body.Close()
-			if status == 200 {
-				body = data
-			}
-		}
-		client.Close()
-		fmt.Printf("%s\t%d\t%x\t%t\n", c.ID, status, body, accepted.Load() > before)
 	}
+	return nil
+}
+
+func exchange(address, request string, tunnel bool) (int, []byte, error) {
+	client, err := net.DialTimeout("tcp", address, time.Second)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer client.Close()
+	if err := client.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		return 0, nil, err
+	}
+	// Fragment the input to exercise parsing across short writes.
+	for len(request) > 0 {
+		size := min(7, len(request))
+		if _, err := io.WriteString(client, request[:size]); err != nil {
+			return 0, nil, err
+		}
+		request = request[size:]
+	}
+	reader := bufio.NewReader(client)
+	resp, err := http.ReadResponse(reader, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+	if tunnel && resp.StatusCode == http.StatusOK {
+		if _, err := io.WriteString(client, "ping"); err != nil {
+			return 0, nil, err
+		}
+		var ping [4]byte
+		if _, err := io.ReadFull(reader, ping[:]); err != nil {
+			return 0, nil, err
+		}
+		if string(ping[:]) != "ping" {
+			return 0, nil, errors.New("invalid echo")
+		}
+		if err := client.(*net.TCPConn).CloseWrite(); err != nil {
+			return 0, nil, err
+		}
+		tail, err := io.ReadAll(reader)
+		return resp.StatusCode, append(ping[:], tail...), err
+	}
+	if resp.StatusCode != http.StatusOK {
+		// Linux may reset a rejected malformed request with unread input.
+		// Successful bodies remain strict. Errors only contribute their status.
+		_, err = io.Copy(io.Discard, resp.Body)
+		if resp.StatusCode >= 400 && errors.Is(err, syscall.ECONNRESET) {
+			err = nil
+		}
+		return resp.StatusCode, nil, err
+	}
+	body, err := io.ReadAll(resp.Body)
+	return resp.StatusCode, body, err
 }

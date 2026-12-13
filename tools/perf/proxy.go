@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -36,50 +37,58 @@ func (resolver localResolver) LookupIP(_ context.Context, _, host string) ([]net
 func (localResolver) LookupPort(_ context.Context, network, port string) (int, error) {
 	return net.LookupPort(network, port)
 }
+
 func main() {
-	if len(os.Args) == 3 && os.Args[1] == "resolve" {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "proxy:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 2 && args[0] == "resolve" {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		addresses, err := net.DefaultResolver.LookupIP(ctx, "ip", os.Args[2])
+		addresses, err := net.DefaultResolver.LookupIP(ctx, "ip", args[1])
 		if err != nil {
-			panic(err)
+			return err
 		}
 		values := make([]string, 0, len(addresses))
 		for _, address := range addresses {
 			values = append(values, address.String())
 		}
-		if err := json.NewEncoder(os.Stdout).Encode(values); err != nil {
-			panic(err)
-		}
-		return
+		return json.NewEncoder(os.Stdout).Encode(values)
 	}
-	if len(os.Args) == 7 && os.Args[1] == "probe" {
-		size, err := strconv.Atoi(os.Args[5])
+	if len(args) == 6 && args[0] == "probe" {
+		size, err := strconv.Atoi(args[4])
 		if err != nil {
-			panic(err)
+			return err
 		}
-		outcomes, err := probeMTLS(os.Args[2], os.Args[3], os.Args[4], size, os.Args[6])
+		if size < 0 || size > 16<<20 {
+			return fmt.Errorf("invalid probe response size %d", size)
+		}
+		outcomes, err := probeMTLS(args[1], args[2], args[3], size, args[5])
 		if err != nil {
-			panic(err)
+			return err
 		}
-		if err := json.NewEncoder(os.Stdout).Encode(outcomes); err != nil {
-			panic(err)
-		}
-		return
+		return json.NewEncoder(os.Stdout).Encode(outcomes)
 	}
-	if len(os.Args) == 3 && os.Args[1] == "certs" {
-		if err := generateCertificates(os.Args[2]); err != nil {
-			panic(err)
-		}
-		return
+	if len(args) == 2 && args[0] == "certs" {
+		return generateCertificates(args[1])
 	}
-	if len(os.Args) != 6 {
-		panic("usage: proxy <bind> <origin-port> <matched|native> <off|info> <domains.json>")
+	if len(args) != 5 {
+		return errors.New("usage: proxy <bind> <origin-port> <matched|native> <off|info> <domains.json>")
 	}
+	return serve(args[0], args[1], args[2], args[3], args[4])
+}
+
+func serve(bind, originPort, pool, logging, domainsPath string) error {
 	config := smoke.NewConfig()
 	level := slog.LevelError
-	if os.Args[4] == "info" {
+	if logging == "info" {
 		level = slog.LevelInfo
+	} else if logging != "off" {
+		return fmt.Errorf("unknown logging profile %q", logging)
 	}
 	config.Log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
 	destinationHost := os.Getenv("PERF_DESTINATION_HOST")
@@ -92,19 +101,19 @@ func main() {
 	case "system":
 		config.Resolver = net.DefaultResolver
 	default:
-		panic("unknown benchmark DNS mode")
+		return errors.New("unknown benchmark DNS mode")
 	}
 	config.AllowMissingRole = true
 	config.IdleTimeout = 60 * time.Second
 	config.ConnectTimeout = 10 * time.Second
 	config.ConnTracker = conntrack.NewTracker(config.IdleTimeout, metrics.NewNoOpMetricsClient(), atomic.Value{}, nil)
-	domainsJSON, err := os.ReadFile(os.Args[5])
+	domainsJSON, err := os.ReadFile(domainsPath)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	var domains []string
 	if err := json.Unmarshal(domainsJSON, &domains); err != nil {
-		panic(err)
+		return err
 	}
 	legacy := &acl.ACL{DefaultRule: &acl.Rule{Policy: acl.Enforce, DomainGlobs: domains}}
 	tlsDirectory := os.Getenv("PERF_MTLS_DIR")
@@ -118,11 +127,11 @@ func main() {
 			return req.TLS.PeerCertificates[0].Subject.CommonName, nil
 		}
 		if err := config.SetupTls(filepath.Join(tlsDirectory, "server.pem"), filepath.Join(tlsDirectory, "server.key"), []string{filepath.Join(tlsDirectory, "ca.pem")}); err != nil {
-			panic(err)
+			return err
 		}
 		if path := os.Getenv("PERF_MTLS_CRL"); path != "" {
 			if err := config.SetupCrls([]string{path}); err != nil {
-				panic(err)
+				return err
 			}
 		}
 		config.TlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
@@ -134,33 +143,35 @@ func main() {
 	}
 	engine, err := legacy.Engine(aclv2.Options{})
 	if err != nil {
-		panic(err)
+		return err
 	}
 	config.EgressACL = engine
-	if err := config.SetAllowAddresses([]string{"127.0.0.1:" + os.Args[2]}); err != nil {
-		panic(err)
+	if err := config.SetAllowAddresses([]string{"127.0.0.1:" + originPort}); err != nil {
+		return err
 	}
 	proxy := smoke.BuildProxy(config)
+	defer proxy.Tr.CloseIdleConnections()
 	// Rust currently opens a fresh upstream per HTTP request. The matched
 	// profile disables Go's upstream pool; native exposes that capability gap.
-	if os.Args[3] == "matched" {
+	if pool == "matched" {
 		proxy.Tr.DisableKeepAlives = true
-	} else if os.Args[3] != "native" {
-		panic("unknown pooling profile")
+	} else if pool != "native" {
+		return errors.New("unknown pooling profile")
 	}
-	listener, err := net.Listen("tcp", os.Args[1])
+	listener, err := net.Listen("tcp", bind)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	if config.TlsConfig != nil {
 		listener = tls.NewListener(listener, config.TlsConfig)
 	}
-	fmt.Printf("READY %s\n", listener.Addr())
 	server := &http.Server{Handler: proxy, ReadHeaderTimeout: 10 * time.Second}
-	done := make(chan os.Signal, 1)
-	signal.Notify(done, syscall.SIGTERM, syscall.SIGINT)
-	go func() { <-done; server.Close(); proxy.Tr.CloseIdleConnections() }()
-	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
-		panic(err)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	go func() { <-ctx.Done(); server.Close() }()
+	fmt.Printf("READY %s\n", listener.Addr())
+	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+		return err
 	}
+	return nil
 }

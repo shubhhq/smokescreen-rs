@@ -12,7 +12,7 @@ import (
 	acl "github.com/stripe/smokescreen/v2/pkg/smokescreen/acl/v1"
 )
 
-type Corpus struct {
+type corpusFile struct {
 	Policies map[string]string `json:"policies"`
 	Cases    []struct {
 		ID      string  `json:"id"`
@@ -23,38 +23,44 @@ type Corpus struct {
 }
 
 func main() {
-	if len(os.Args) != 3 {
-		panic("usage: compat <acl|wire> <corpus.json>")
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "compat:", err)
+		os.Exit(1)
 	}
-	if os.Args[1] == "wire" {
-		runWire(os.Args[2])
-		return
+}
+
+func run(args []string) error {
+	if len(args) != 2 {
+		return fmt.Errorf("usage: compat <acl|wire> <corpus.json>")
 	}
-	if os.Args[1] != "acl" {
-		panic("unknown mode")
+	if args[0] == "wire" {
+		return runWire(args[1])
 	}
-	input, err := os.ReadFile(os.Args[2])
+	if args[0] != "acl" {
+		return fmt.Errorf("unknown mode %q", args[0])
+	}
+	input, err := os.ReadFile(args[1])
 	if err != nil {
-		panic(err)
+		return err
 	}
-	var corpus Corpus
+	var corpus corpusFile
 	if err := json.Unmarshal(input, &corpus); err != nil {
-		panic(err)
+		return err
 	}
 	dir, err := os.MkdirTemp("", "smokescreen-acl-")
 	if err != nil {
-		panic(err)
+		return err
 	}
 	defer os.RemoveAll(dir)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	for _, c := range corpus.Cases {
 		yaml, ok := corpus.Policies[c.Policy]
 		if !ok {
-			panic("unknown policy: " + c.Policy)
+			return fmt.Errorf("%s: unknown policy %q", c.ID, c.Policy)
 		}
 		path := filepath.Join(dir, "acl.yaml")
-		if err := os.WriteFile(path, []byte(yaml), 0600); err != nil {
-			panic(err)
+		if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+			return err
 		}
 		policy, err := acl.New(logger, acl.NewYAMLLoader(path), nil)
 		result, project := "load_error", ""
@@ -65,7 +71,7 @@ func main() {
 			}
 			decision, err := policy.Decide(acl.DecideArgs{Service: service, Host: c.Host})
 			if err != nil {
-				panic(err)
+				return err
 			}
 			switch decision.Result {
 			case acl.Allow:
@@ -75,10 +81,13 @@ func main() {
 			case acl.Deny:
 				result = "deny"
 			default:
-				panic("unknown decision")
+				return fmt.Errorf("%s: unknown decision %d", c.ID, decision.Result)
 			}
 			project = decision.Project
 		}
-		fmt.Printf("%s\t%s\t%s\n", c.ID, result, project)
+		if _, err := fmt.Printf("%s\t%s\t%s\n", c.ID, result, project); err != nil {
+			return err
+		}
 	}
+	return nil
 }
