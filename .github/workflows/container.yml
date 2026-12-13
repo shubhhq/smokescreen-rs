@@ -1,0 +1,59 @@
+name: Container
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build Linux amd64 image
+        run: |
+          docker build --tag smokescreen:test \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Verify non-root, read-only operation and policy denial
+        run: |
+          set -euo pipefail
+          test "$(docker inspect --format '{{.Config.User}}' smokescreen:test)" = '65532:65532'
+          docker run --rm --read-only -v "$PWD/config.example.toml:/etc/smokescreen/config.toml:ro" smokescreen:test --check
+          printf 'listen = "0.0.0.0:4750"\nallowed_domains = ["example.com"]\n' > "$RUNNER_TEMP/config.toml"
+          chmod 644 "$RUNNER_TEMP/config.toml"
+          id=$(docker run -d --read-only --cap-drop ALL -p 127.0.0.1::4750 \
+            -v "$RUNNER_TEMP/config.toml:/etc/smokescreen/config.toml:ro" smokescreen:test)
+          trap 'docker logs "$id"; docker rm -f "$id"' EXIT
+          address=$(docker port "$id" 4750/tcp)
+          code=$(curl -sS --retry 5 --retry-connrefused --max-time 5 -o /dev/null -w '%{http_code}' \
+            --noproxy '' --proxy "http://$address" http://blocked.invalid/)
+          test "$code" = 403
+      - name: Publish tagged builds to GitHub Container Registry
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#v}
+          test "$(docker run --rm smokescreen:test --version)" = "smokescreen-rs $version"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag smokescreen:test "$image"
+          docker push "$image"
+          docker buildx imagetools inspect "$image"
+          echo "Published \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          docker create --name extract smokescreen:test
+          docker cp extract:/usr/local/bin/smokescreen-rs smokescreen-rs
+          tar -czf smokescreen-rs-linux-amd64.tar.gz smokescreen-rs config.example.toml README.md
+          sha256sum smokescreen-rs-linux-amd64.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+        with:
+          name: linux-amd64
+          path: |
+            smokescreen-rs-linux-amd64.tar.gz
+            SHA256SUMS

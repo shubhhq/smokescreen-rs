@@ -9,7 +9,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -22,21 +22,21 @@ jobs:
   compatibility:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           repository: stripe/smokescreen
           ref: dfc1430b2d14ecbe2624d1805314ec34deaa320f
           path: .compat-upstreams/smokescreen
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: stripe/goproxy
           ref: 96784eea89f8aa308c0a95ad82959aa5aceca96c
           path: .compat-upstreams/goproxy
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: .compat-upstreams/smokescreen/go.mod
           cache-dependency-path: .compat-upstreams/smokescreen/go.sum
