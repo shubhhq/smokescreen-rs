@@ -1,36 +1,61 @@
 # smokescreen-rs
 
-**Beta.** This Rust egress proxy is less battle-tested than [Stripe Smokescreen](https://github.com/stripe/smokescreen). It supports streaming HTTP/1, opaque CONNECT, service ACLs, mutual TLS, and DNS-pinned dialing.
+A Rust egress proxy that controls which destinations your services can reach over HTTP and HTTPS.
 
-Full Go feature parity and an independent security review are pending. Direct WebSocket upgrades, upstream proxy chaining, and TLS interception are unavailable. Test your policies in staging before deployment.
+> [!WARNING]
+> **Beta.** smokescreen-rs is less battle-tested than [Stripe Smokescreen](https://github.com/stripe/smokescreen). Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
 
-Use `--config` for TOML or `--config-file` for [Go YAML](config.example.yaml). Check [supported settings and ACLs](docs/COMPATIBILITY.md) and [feature gaps](docs/PARITY.md) before migrating.
+For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
-## Run locally
+## Try it locally
+
+From the repository root with stable Rust installed, start the proxy on `127.0.0.1:4750`.
 
 ```sh
-cargo run --locked -p smokescreen-rs -- --check --config config.example.toml
 cargo run --locked -p smokescreen-rs -- --config config.example.toml
 ```
 
-In another terminal, try `curl --proxy http://127.0.0.1:4750 https://example.com/`. The [example](config.example.toml) listens on loopback without authentication. For client certificate roles, see [mTLS configuration](config.roles.example.toml).
+In another terminal, try an allowed request and a blocked one.
 
-## Container
+```sh
+curl --noproxy '' --proxy http://127.0.0.1:4750 https://example.com/
+curl --noproxy '' --proxy http://127.0.0.1:4750 -i http://blocked.invalid/
+```
 
-The Linux amd64 image runs as UID 65532. Mount a readable config file at `/etc/smokescreen/config.toml`. The example binds to loopback inside the container. For external traffic, configure an appropriate listener and restrict who can reach it.
+The first request needs internet access. The second returns **403** before DNS resolution. The [example policy](config.example.toml) allows `example.com` and subdomains of `example.org` on ports 80 and 443.
+
+## Configure a service
+
+| Goal | Where to start |
+| --- | --- |
+| Set different rules for each service | [mTLS and service roles](config.roles.example.toml) |
+| Bring an existing Go policy | [Supported YAML and CLI options](docs/COMPATIBILITY.md) |
+| Reload policy or check metrics | [Operations and tests](docs/TESTING.md) |
+| Check support for a protocol | [Feature matrix](docs/PARITY.md) |
+
+## Run with Docker
+
+Validate the example without opening a listener. The Linux amd64 image runs as UID 65532 and needs read access to the mounted configuration.
 
 ```sh
 docker run --rm --read-only --cap-drop ALL \
   -v "$PWD/config.example.toml:/etc/smokescreen/config.toml:ro" \
-  ghcr.io/shubhhq/smokescreen-rs:0.1.0-beta.1 --check
+  ghcr.io/shubhhq/smokescreen-rs:0.1.0-beta.2 --check
 ```
 
-## Performance
+To serve traffic, omit `--check` and configure a listener reachable from your clients. The example listens only on loopback inside the container.
 
-[Local HTTP tests](docs/perf/README.md#wildcard-acls) measured **10.89× throughput** with 100,000 wildcard rules compared with the previous Rust implementation. The same test with 10,000 label rules reached 1.37×. Single-rule throughput was essentially unchanged.
+## Benchmarks
 
-In [24 shared-host trials](docs/perf/README.md), Rust recorded 14–36% lower p99 latency than Go across four workloads. The scheduler missed four of 288,000 planned arrivals.
+**How long did requests take?** The table shows p99 latency for completed requests. Lower is better.
 
-[![Go and Rust p99 latency across HTTP and CONNECT workloads](docs/perf/latency.png)](docs/perf/README.md)
+| Workload | Stripe Smokescreen | smokescreen-rs | Reduction |
+| --- | ---: | ---: | ---: |
+| HTTP · 1 KiB | 1.29 ms | 0.82 ms | 36% |
+| HTTP with mTLS · 1 KiB | 2.63 ms | 1.85 ms | 30% |
+| CONNECT · 64 KiB | 1.64 ms | 1.41 ms | 14% |
+| CONNECT with mTLS · 64 KiB | 3.12 ms | 2.28 ms | 27% |
 
-[Memory comparison](docs/perf/README.md#memory) · [Tests](docs/TESTING.md) · [Benchmark instructions](tools/perf/README.md)
+Each workload ran three times for 60 seconds at 200 arrivals/s on a shared two-vCPU Linux host. The driver missed four of 288,000 planned arrivals. These results describe this setup only.
+
+[Memory use and large policy tests](docs/perf/README.md) · [Reproduce the benchmarks](tools/perf/README.md)
