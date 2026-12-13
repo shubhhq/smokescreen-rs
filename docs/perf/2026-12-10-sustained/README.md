@@ -1,6 +1,6 @@
 # Minute-scale plaintext and inbound mTLS exposure
 
-[Linux run 48402264916](https://github.com/shubhhq/smokescreen-rs/actions/runs/48402264916) recorded **24/24 valid measurements**, but **full offered load was not delivered**: 288,000 planned = 287,996 validated successes + four scheduler misses. No request errors, admission drops or unissued work occurred. Every trial completed the full 60-second measurement window. All 24,000 warmup operations succeeded without drops or misses.
+[Linux run 48402264916](results.json.gz) recorded **24/24 valid measurements**, but **full offered load was not delivered**: 288,000 planned = 287,996 validated successes + four scheduler misses. No request errors, admission drops or unissued work occurred. Every trial completed the full 60-second measurement window. All 24,000 warmup operations succeeded without drops or misses.
 
 Fresh HTTP (1 KiB) and CONNECT echo (64 KiB) use paired plaintext/mTLS, eight active slots, 200 intended arrivals/s, five-second warmup and three Go/Rust repetitions. All 48 authentication gates passed. Each of the 155,997 driver TLS handshakes matched actual warmup plus measured admissions; the three missed mTLS arrivals correctly produced no handshakes. Plaintext trials recorded zero TLS handshakes. Public certificate/CRL file hashes were independently checked against the downloaded artifact; CRLs are generated fixtures but disabled in this profile.
 

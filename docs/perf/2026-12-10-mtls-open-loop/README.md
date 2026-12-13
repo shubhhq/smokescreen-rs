@@ -1,6 +1,6 @@
 # Fixed-rate inbound mTLS qualification
 
-[Completed Linux evaluation](https://github.com/shubhhq/smokescreen-rs/actions/runs/48386506621): 48 valid measurements, zero request errors and zero unissued work. **At 200 arrivals/s every path delivered every planned arrival. At 1,000/s every scenario/path group had scheduler misses**, so the nominal high-rate comparison is generator limited and cannot establish proxy capacity.
+[Completed Linux evaluation](results.json.gz): 48 valid measurements, zero request errors and zero unissued work. **At 200 arrivals/s every path delivered every planned arrival. At 1,000/s every scenario/path group had scheduler misses**, so the nominal high-rate comparison is generator limited and cannot establish proxy capacity.
 
 Fresh HTTP returns 1 KiB; fresh CONNECT transfers a 64 KiB echo. Each path uses eight active slots, ten-second measurement windows after two-second warmup and three repetitions, with matched plaintext/mTLS Go/Rust controls on a shared 2-vCPU runner. The driver drops arrivals without a free active slot and separately records scheduling deadlines missed by at least one arrival period.
 

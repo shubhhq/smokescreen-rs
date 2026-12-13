@@ -1,6 +1,6 @@
 # Paced-body failures and buffered-write diagnosis
 
-[Original Linux run](https://github.com/shubhhq/smokescreen-rs/actions/runs/48393488519) recorded 48 trials, **46 valid and two invalid**. Do not rank either mTLS upload scenario from this run.
+[Original Linux run](results.json.gz) recorded 48 trials, **46 valid and two invalid**. Do not rank either mTLS upload scenario from this run.
 
 | Failure | Phase | Outcome |
 | --- | --- | --- |

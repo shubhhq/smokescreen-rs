@@ -1,6 +1,6 @@
 # Fixed-rate Go/Rust evaluation
 
-The [Linux run](https://github.com/shubhhq/smokescreen-rs/actions/runs/48338229965) completed 18/18 measurements with zero request errors and exact arrival accounting. This is a co-located 2-vCPU experiment, with three repetitions per path, fresh HTTP connections, 1 MiB responses, eight active slots and 15-second measurement windows after three-second warmup. Go upstream pooling is disabled for the matched comparison.
+The [Linux run](results.json.gz) completed 18/18 measurements with zero request errors and exact arrival accounting. This is a co-located 2-vCPU experiment, with three repetitions per path, fresh HTTP connections, 1 MiB responses, eight active slots and 15-second measurement windows after three-second warmup. Go upstream pooling is disabled for the matched comparison.
 
 | Offered rate | Go completed / planned | Rust completed / planned | Direct completed / planned | Go completed p99 | Rust completed p99 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -24,7 +24,7 @@ Conntrack peaked at 129,556 entries below its unchanged 262,144 limit. The guard
 
 - [Generated report](report.md): exact per-path loss, completion rates and intended-arrival/service percentiles.
 - [Compressed raw results](results.json.gz): source pins, binary hashes, environment, every trial, process resources and before/after telemetry. Decompression was checked byte-for-byte against the downloaded artifact.
-- [Extracted diagnostics](diagnostics.json) and [validity summary](diagnostics.md). Full per-second samples and process logs are retained in the linked CI artifact and locally under `artifacts/perf/linux-open-loop/`.
+- [Extracted diagnostics](diagnostics.json) and [validity summary](diagnostics.md). Full per-second samples and process logs are retained in the original CI artifact and locally under `artifacts/perf/linux-open-loop/`.
 - Rust source `c0a53da98e5d672866bf1768c8e0811fbd1368f3`, clean checkout. Uncompressed results SHA-256: `36997c7ca7e26cc8113574019cb9ab757108efa928aa597c235c9c4dc568d8cc`.
 
 The original [12-scenario count-based screen](../2026-12-09-linux-1000/report.md) remains separate evidence. Independent origin/load hosts, representative DNS/TLS/mTLS/CRLs, larger ACLs, slow peers and stable sustained regression budgets remain open. No production capacity or full-parity claim.

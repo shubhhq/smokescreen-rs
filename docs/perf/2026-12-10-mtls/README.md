@@ -1,6 +1,6 @@
 # Inbound mTLS evaluation
 
-[Completed Linux run](https://github.com/shubhhq/smokescreen-rs/actions/runs/48383397451): **48/48 valid trials**, 48,000 successful measured operations, zero errors and zero skipped work. Eight scenarios pair plaintext/mTLS with fresh/reused HTTP and CONNECT, three repetitions each on a shared 2-vCPU runner. Every trial has 200 warmup and 1,000 measured operations at concurrency eight.
+[Completed Linux run](results.json.gz): **48/48 valid trials**, 48,000 successful measured operations, zero errors and zero skipped work. Eight scenarios pair plaintext/mTLS with fresh/reused HTTP and CONNECT, three repetitions each on a shared 2-vCPU runner. Every trial has 200 warmup and 1,000 measured operations at concurrency eight.
 
 | mTLS scenario | Go ops/s | Rust ops/s | Go p99 ms | Rust p99 ms |
 | --- | ---: | ---: | ---: | ---: |
@@ -32,6 +32,6 @@ This is a short closed-loop, co-located screening experiment. It does not establ
 
 Rust source `665d20c366211de226d7064078227207d46f28d7`, clean checkout. Exact pinned Go revisions, binary SHA-256, public-certificate hashes, toolchains, resources and all 48 trial outcomes are in [compressed raw results](results.json.gz). Archive decompression was checked byte-for-byte against the downloaded CI artifact; uncompressed SHA-256 `5371ecf7638fee69532ad26127d09baa588d76d38b1554069bdd232f1176c7e8`.
 
-[Kernel diagnostics](diagnostics.json) and [validity summary](diagnostics.md) accompany the raw data. Full process logs/configurations and per-second telemetry remain in the linked CI artifact and local `artifacts/perf/linux-mtls/`. The published report was regenerated to correct a generic EOF caption; raw measurements are unchanged. The first local attempt failed before mTLS timing because system Python lacked TLS 1.3; the retained `mtls-pilot` artifact is not ranked, and later probes use the compiled Go TLS helper.
+[Kernel diagnostics](diagnostics.json) and [validity summary](diagnostics.md) accompany the raw data. Full process logs/configurations and per-second telemetry remain in the original CI artifact and local `artifacts/perf/linux-mtls/`. The published report was regenerated to correct a generic EOF caption; raw measurements are unchanged. The first local attempt failed before mTLS timing because system Python lacked TLS 1.3; the retained `mtls-pilot` artifact is not ranked, and later probes use the compiled Go TLS helper.
 
 Reproduce: `gh workflow run perf.yml --ref main -f profile=mtls -f guard_conntrack=true`.

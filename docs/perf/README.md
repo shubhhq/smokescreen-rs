@@ -1,5 +1,7 @@
 # Benchmark results
 
+Each trial directory includes compressed results. The original CI logs and temporary test fixtures are unavailable.
+
 ## Proxy memory
 
 The [latency trials](../../README.md#benchmarks) also sampled each proxy’s resident memory once per second. Each value is the median of three trial maxima. Lower is better.

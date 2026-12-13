@@ -1,6 +1,6 @@
 # Native DNS path qualification
 
-[Linux run 48400704207](https://github.com/shubhhq/smokescreen-rs/actions/runs/48400704207) completed **24/24 valid trials**, with 4,800 measured and 960 warmup successes. No errors, admission drops, scheduler misses or unissued work occurred; every measurement covered the full ten-second window. All 24 compiled native resolver probes returned only 127.0.0.1.
+[Linux run 48400704207](results.json.gz) completed **24/24 valid trials**, with 4,800 measured and 960 warmup successes. No errors, admission drops, scheduler misses or unissued work occurred; every measurement covered the full ten-second window. All 24 compiled native resolver probes returned only 127.0.0.1.
 
 Fresh HTTP (1 KiB) and CONNECT echo (64 KiB) compare the fixed test resolver with Go net.DefaultResolver and Rust's production SystemResolver/Tokio lookup_host. All cases use the same hostname, compiled ACL input hash and local origin: c8, 20 intended arrivals/s, two-second warmup, three repetitions per implementation. Transport is plaintext. Existing test-only loopback permission, resolved-IP validation and validated-address dialing remain in force. No system DNS/hosts-file configuration changed.
 

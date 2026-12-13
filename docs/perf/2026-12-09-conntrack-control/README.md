@@ -1,6 +1,6 @@
 # Conntrack-headroom control
 
-The captured Linux failure sequence is explained by host conntrack exhaustion. The [unguarded diagnostic](https://github.com/shubhhq/smokescreen-rs/actions/runs/48329142338) reached its 262,144-entry limit in every invalid trial, including direct-origin failures. The [headroom control](https://github.com/shubhhq/smokescreen-rs/actions/runs/48331353098) completed the same 99 trials with zero errors by waiting for measured flow-table space between trials.
+The captured Linux failure sequence is explained by host conntrack exhaustion. The [unguarded diagnostic](results.json.gz) reached its 262,144-entry limit in every invalid trial, including direct-origin failures. The [headroom control](results.json.gz) completed the same 99 trials with zero errors by waiting for measured flow-table space between trials.
 
 The Go proxy, Rust proxy and load-generator SHA-256 hashes match exactly. Both runs used the same workload, repetitions, worker counts, Linux kernel version, 2-vCPU runner shape and conntrack/TIME_WAIT limits. No kernel settings or proxy policies were changed. The control altered inter-trial pacing and added an optional raw conntrack-stat observation; it did not retry measurements.
 
@@ -21,7 +21,7 @@ The zero-error control still had TIME_WAIT overflows, so eliminating that separa
 
 - [Comparison and binary hashes](comparison.json).
 - [Extracted control counters](diagnostics.json) and [control validity summary](diagnostics.md).
-- [Complete compressed raw control results](results.json.gz), byte-for-byte verified against the downloaded CI artifact. The linked CI run retains all per-second samples and process logs.
+- [Complete compressed raw control results](results.json.gz), byte-for-byte verified against the downloaded CI artifact. The original CI run retains all per-second samples and process logs.
 - [Unguarded saturation evidence](../2026-12-09-saturation-diagnostic/README.md).
 
 All 99 control rows were checked for 5,000 successes, zero errors, zero skipped operations and sufficient recorded pre-trial headroom. Matching binary hashes, workload inputs and unchanged kernel limits were checked independently. The 205-second pacing is recorded per trial, not included in the within-trial throughput denominator. This experiment diagnoses the test environment; it is not a sustained capacity measurement and must not replace the earlier performance screen silently.

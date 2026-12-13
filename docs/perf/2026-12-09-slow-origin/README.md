@@ -1,6 +1,6 @@
 # slow-origin qualification evidence
 
-[Completed Linux evaluation](https://github.com/shubhhq/smokescreen-rs/actions/runs/48341563909): 18/18 valid measurements; no request errors or unissued work. Exact arrival accounting, warmup accounting and full-window durations were independently checked for every trial.
+[Completed Linux evaluation](results.json.gz): 18/18 valid measurements; no request errors or unissued work. Exact arrival accounting, warmup accounting and full-window durations were independently checked for every trial.
 
 At 20 arrivals/s all paths completed every arrival. At 100/s every path completed 1,092/3,000 arrivals and dropped 1,908 with zero scheduler misses. This deliberately exceeds four active slots against a 100 ms origin delay; matching direct-origin loss identifies the imposed harness admission limit rather than a proxy error. It covers delayed response headers, not slow readers or uploads.
 

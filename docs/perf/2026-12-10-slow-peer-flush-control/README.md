@@ -1,6 +1,6 @@
 # Paced-body control after driver flush correction
 
-[Control run 48398095365](https://github.com/shubhhq/smokescreen-rs/actions/runs/48398095365) completed **48/48 valid trials**, with all 960 measured operations and 192 warmup operations successful. No errors, admission drops, scheduler misses or unissued measured work occurred. All 96 authentication gates passed; all 576 measured-plus-warmup TLS handshakes matched exact expected counts. Plaintext rows recorded zero TLS handshakes.
+[Control run 48398095365](results.json.gz) completed **48/48 valid trials**, with all 960 measured operations and 192 warmup operations successful. No errors, admission drops, scheduler misses or unissued measured work occurred. All 96 authentication gates passed; all 576 measured-plus-warmup TLS handshakes matched exact expected counts. Plaintext rows recorded zero TLS handshakes.
 
 The eight scenarios pair unpaced/paced 8 MiB downloads and uploads over plaintext/mTLS: c4, two intended arrivals/s, ten-second measurement windows, two-second warmup, three repetitions per implementation. Paced consumers pause between validated 32 KiB reads and request a 128 KiB receive buffer. Complete-body validation and full measurement windows passed in every trial.
 

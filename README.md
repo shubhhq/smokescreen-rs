@@ -47,9 +47,11 @@ The first request needs internet access. The second returns **403** before DNS r
 
 ## Run with Docker
 
-Validate the example without opening a listener. The Linux amd64 image runs as UID 65532 and needs read access to the mounted configuration.
+Download the [Docker archive and checksums](https://github.com/shubhhq/smokescreen-rs/releases/tag/v0.1.0-beta.2) into the repository root. Verify and load the image, then validate the example without opening a listener. The Linux amd64 image runs as UID 65532 and needs read access to the mounted configuration.
 
 ```sh
+sha256sum --ignore-missing -c SHA256SUMS
+docker load -i smokescreen-rs-docker-amd64.tar.gz
 docker run --rm --read-only --cap-drop ALL \
   -v "$PWD/config.example.toml:/etc/smokescreen/config.toml:ro" \
   ghcr.io/shubhhq/smokescreen-rs:0.1.0-beta.2 --check

@@ -1,6 +1,6 @@
 # acl qualification evidence
 
-[Completed Linux evaluation](https://github.com/shubhhq/smokescreen-rs/actions/runs/48340882457): 36/36 valid measurements; no request errors or unissued work. Exact arrival accounting, warmup accounting and full-window durations were independently checked for every trial.
+[Completed Linux evaluation](results.json.gz): 36/36 valid measurements; no request errors or unissued work. Exact arrival accounting, warmup accounting and full-window durations were independently checked for every trial.
 
 All policy inputs were checked against their SHA-256, expected entry count and saved Rust configuration; each scenario used identical lists across both implementations and every repetition. At 10,000 domains the Go rows had both concurrency drops and scheduler misses; Rust completed all planned arrivals. These co-located generator-limited rows do not establish independent proxy capacity. Input order does not force compiled-engine traversal order.
 

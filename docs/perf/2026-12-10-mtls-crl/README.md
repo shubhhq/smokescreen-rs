@@ -1,6 +1,6 @@
 # Native client-CRL qualification
 
-[Completed Linux run](https://github.com/shubhhq/smokescreen-rs/actions/runs/48391553016): **48/48 valid measurements**, all 96,000 planned measured operations completed, zero request errors, zero admission drops, zero scheduler misses and zero unissued work. Every path delivered its full 200 arrivals/s during each bounded ten-second window.
+[Completed Linux run](results.json.gz): **48/48 valid measurements**, all 96,000 planned measured operations completed, zero request errors, zero admission drops, zero scheduler misses and zero unissued work. Every path delivered its full 200 arrivals/s during each bounded ten-second window.
 
 Fresh inbound mTLS HTTP (1 KiB) and CONNECT (64 KiB echo), eight active slots, two-second warmup, three repetitions, four CRL modes: disabled and signed lists with 1, 1,000 or 10,000 revoked entries. All proxy/origin/driver processes share one 2-vCPU Linux runner. TLS 1.3/X25519/TLS_AES_128_GCM_SHA256 and ECDSA P-256 fixtures remain fixed; client/server resumption is disabled.
 
@@ -33,6 +33,6 @@ CRLs are fresh and load once at startup. This does not measure periodic refresh,
 
 Source `722d0a180c089bb259a88e550033dfffbcb71129`, clean checkout. [Compressed raw results](results.json.gz) were verified byte-for-byte against the downloaded artifact; uncompressed SHA-256 `a0281d4e4f5ee7ca4c8d86f0377519e3ecb80642d59d78dcbbd5e0104ca56a38`. Exact Go pins, binaries, fixtures, environment and all outcomes/resources are retained. [Extracted counters](diagnostics.json) and [diagnostic summary](diagnostics.md) accompany the raw data.
 
-Full per-second telemetry, configurations/logs and generated temporary PKI remain in the linked CI artifact and local `artifacts/perf/linux-mtls-crl/`; no keys are committed. Earlier counted/fixed-rate mTLS runs remain separate evidence.
+Full per-second telemetry, configurations/logs and generated temporary PKI remain in the original CI artifact and local `artifacts/perf/linux-mtls-crl/`; no keys are committed. Earlier counted/fixed-rate mTLS runs remain separate evidence.
 
 Reproduce: `gh workflow run perf.yml --ref main -f profile=mtls-crl -f guard_conntrack=true`.
