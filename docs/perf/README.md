@@ -4,7 +4,7 @@
 
 The [latency trials](../../README.md#benchmarks) also sampled each proxy’s resident memory once per second. Each value is the median of three trial maxima. Lower is better.
 
-| Workload | Stripe Smokescreen | smokescreen-rs | Reduction |
+| Workload | Go version of Smokescreen | smokescreen-rs | Reduction |
 | --- | ---: | ---: | ---: |
 | HTTP | 19.34 MiB | 6.39 MiB | 67% |
 | HTTP with mTLS | 20.50 MiB | 7.40 MiB | 64% |

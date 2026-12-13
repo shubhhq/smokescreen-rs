@@ -3,7 +3,7 @@
 A Rust egress proxy that controls which destinations your services can reach over HTTP and HTTPS.
 
 > [!WARNING]
-> **Beta.** smokescreen-rs is less battle-tested than [Stripe Smokescreen](https://github.com/stripe/smokescreen). Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
+> **Beta.** smokescreen-rs is less battle-tested than the [Go version of Smokescreen](https://github.com/stripe/smokescreen). Some Go features are missing, and an independent security review is pending. Test your policies in staging before deploying.
 
 For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
@@ -49,7 +49,7 @@ To serve traffic, omit `--check` and configure a listener reachable from your cl
 
 **How long did requests take?** The table shows p99 latency for completed requests. Lower is better.
 
-| Workload | Stripe Smokescreen | smokescreen-rs | Reduction |
+| Workload | Go version of Smokescreen | smokescreen-rs | Reduction |
 | --- | ---: | ---: | ---: |
 | HTTP · 1 KiB | 1.29 ms | 0.82 ms | 36% |
 | HTTP with mTLS · 1 KiB | 2.63 ms | 1.85 ms | 30% |
