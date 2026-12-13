@@ -10,6 +10,15 @@ A Rust egress proxy that controls which destinations your services can reach ove
 
 For example, a webhook worker can reach approved partner domains while other destinations stay blocked. The proxy checks the hostname and port, validates DNS results, then connects to a validated IP. HTTPS traffic stays encrypted inside a CONNECT tunnel.
 
+## When to stick with the Go version
+
+If the Go version of Smokescreen already meets your needs, I’d keep using it.
+
+- **Production experience.** This Rust beta has seen less real-world use. There’s less evidence about how it handles prolonged traffic spikes, DNS outages, or weeks of continuous operation.
+- **Benchmark limits.** The [Go and Rust comparisons](#benchmarks) ran in isolated 60-second trials on one machine. The p99 latency differences were under a millisecond and may be hard to notice over a real network.
+- **Smaller fleets.** If you run a few lightly loaded proxies, lower memory use may save you nothing on hosting. Unless you can downsize an instance or run fewer of them, switching may cost more than it saves.
+- **Feature gaps.** If you rely on upstream proxy chaining, TLS interception, or direct WebSocket upgrades, the Rust version [doesn’t support them yet](docs/PARITY.md).
+
 ## Try it locally
 
 From the repository root with stable Rust installed, start the proxy on `127.0.0.1:4750`.
